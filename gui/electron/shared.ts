@@ -4,7 +4,15 @@ import {
   SaveDialogOptions,
   SaveDialogReturnValue,
 } from 'electron';
-import { DiscordPresence, GHGet, GHReturn, OSStats } from './preload/interface';
+import {
+  DiscordPresence,
+  GHGet,
+  GHReturn,
+  OSStats,
+  PluginAction,
+  PluginId,
+  PluginStatus,
+} from './preload/interface';
 
 export const IPC_CHANNELS = {
   SERVER_STATUS: 'server-status',
@@ -21,6 +29,7 @@ export const IPC_CHANNELS = {
   GH_FETCH: 'gh-fetch',
   DISCORD_PRESENCE: 'discord-presence',
   IS_STEAM: 'is-steam',
+  PLUGIN: 'plugin',
 } as const;
 
 export interface IpcInvokeMap {
@@ -50,4 +59,5 @@ export interface IpcInvokeMap {
   ) => Promise<GHReturn[T['type']]>;
   [IPC_CHANNELS.DISCORD_PRESENCE]: (options: DiscordPresence) => void;
   [IPC_CHANNELS.IS_STEAM]: () => boolean;
+  [IPC_CHANNELS.PLUGIN]: (id: PluginId, action: PluginAction) => PluginStatus;
 }

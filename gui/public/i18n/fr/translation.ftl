@@ -1735,3 +1735,21 @@ toolbar-mounting_calibration-fingers = Doigts
 toolbar-drift_reset = Réinitialisation de la dérive
 toolbar-assigned_trackers = { $count } capteurs assignés
 toolbar-unassigned_trackers = { $count } capteurs non assignés
+
+## BOBvr : plugins
+navbar-plugins = Plugins
+plugins-title = Plugins
+plugins-description = Modules optionnels. Un plugin activé se lance en même temps que BOBvr.
+plugins-enabled = Activé
+plugins-disabled = Désactivé
+plugins-wrangler-name = Wrangler Joycon
+plugins-wrangler-description = Utilise les manettes Nintendo (Joy-Con, manettes Pro) comme capteurs, avec le Bluetooth du PC. Ajoute une section « Capteurs Bluetooth » dans « Connecter les capteurs ».
+plugins-status-running = Module lancé, { $count } manette(s) connectée(s)
+plugins-status-stopped = La fenêtre de Wrangler a été fermée. Éteins puis rallume le plugin pour le relancer.
+plugins-status-missing = Wrangler n'est pas dans cette installation de BOBvr.
+plugins-bluetooth-title = Capteurs Bluetooth
+plugins-bluetooth-description = Manettes Nintendo envoyées par le plugin Wrangler.
+    1. Appaire la manette dans les réglages Bluetooth de Windows.
+    2. Dans la fenêtre de Wrangler, clique sur « Search for Joycons ».
+    3. Tourne-la dans Wrangler pour qu'elle ait le même sens que sur ton corps debout.
+plugins-bluetooth-none = Aucune manette connectée pour l'instant.

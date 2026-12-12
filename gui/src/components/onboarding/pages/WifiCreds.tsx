@@ -7,6 +7,7 @@ import { Typography } from '@/components/commons/Typography';
 import classNames from 'classnames';
 import { WifiIcon } from '@/components/commons/icon/WifiIcon';
 import { DongleSectionContent } from './Dongle';
+import { BluetoothTrackersSection } from '@/components/plugins/Plugins';
 
 export function WifiCredsPage() {
   const { applyProgress, state } = useOnboarding();
@@ -101,6 +102,7 @@ export function WifiCredsPage() {
             </div>
           </div>
         </form>
+        {state.alonePage && <BluetoothTrackersSection />}
       </div>
     </div>
   );

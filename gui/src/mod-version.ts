@@ -2,7 +2,7 @@
 // Grosse mise a jour : +0.1 (0.7 -> 0.8), major: true.
 // Petite mise a jour (correctif, petit reglage) : +0.0.1 (0.7 -> 0.7.1).
 // Ajouter les nouveautes en haut de MOD_CHANGELOG a chaque fois.
-export const MOD_VERSION = '0.9.3';
+export const MOD_VERSION = '0.9.4';
 
 export type ModChangelogEntry = {
   version: string;
@@ -11,6 +11,14 @@ export type ModChangelogEntry = {
 };
 
 export const MOD_CHANGELOG: ModChangelogEntry[] = [
+  {
+    version: '0.9.4',
+    changes: [
+      'Nouvelle page « Plugins » (barre de gauche) : des modules optionnels qui se lancent en même temps que BOBvr.',
+      'Plugin Wrangler Joycon : tes manettes Nintendo (Joy-Con, manettes Pro) deviennent des capteurs, avec le Bluetooth du PC. Active-le dans Plugins, la fenêtre de Wrangler s’ouvre : appaire la manette dans le Bluetooth de Windows puis clique sur « Search for Joycons ». Les manettes apparaissent dans « Connecter les capteurs », section « Capteurs Bluetooth ».',
+      'Réinitialisation complète : les images de la bonne posture (de face, de côté, et la posture à éviter) s’affichent de nouveau.',
+    ],
+  },
   {
     version: '0.9.3',
     changes: [

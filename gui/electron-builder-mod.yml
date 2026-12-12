@@ -44,6 +44,10 @@ win:
     # Pilote SteamVR, enregistre aupres de SteamVR a l'installation
     - from: "./build-mod/slimevr-openvr-driver-win64"
       to: "slimevr-openvr-driver-win64"
+    # Plugins de la page Plugins (Wrangler : manettes Nintendo), telecharges
+    # par Creer-Installeur-SlimeVR-Mod.bat
+    - from: "./build-mod/plugins"
+      to: "plugins"
 
 # Reinstaller une version plus recente par-dessus met BOBvr 0.9 a jour :
 # meme appId, l'ancienne version est remplacee et les reglages (dans

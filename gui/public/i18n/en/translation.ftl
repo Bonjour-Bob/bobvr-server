@@ -1756,3 +1756,21 @@ toolbar-mounting_calibration-fingers = Fingers
 toolbar-drift_reset = Drift Reset
 toolbar-assigned_trackers = {$count} trackers assigned
 toolbar-unassigned_trackers = {$count} trackers unassigned
+
+## BOBvr: plugins
+navbar-plugins = Plugins
+plugins-title = Plugins
+plugins-description = Optional modules. An enabled plugin starts together with BOBvr.
+plugins-enabled = On
+plugins-disabled = Off
+plugins-wrangler-name = Wrangler Joycon
+plugins-wrangler-description = Use Nintendo controllers (Joy-Con, Pro Controllers) as trackers, through the PC's Bluetooth. Adds a "Bluetooth trackers" section to "Connect trackers".
+plugins-status-running = Module running, { $count } controller(s) connected
+plugins-status-stopped = The Wrangler window was closed. Turn the plugin off and on to start it again.
+plugins-status-missing = Wrangler is not part of this BOBvr installation.
+plugins-bluetooth-title = Bluetooth trackers
+plugins-bluetooth-description = Nintendo controllers sent by the Wrangler plugin.
+    1. Pair the controller in the Windows Bluetooth settings.
+    2. In the Wrangler window, click "Search for Joycons".
+    3. Rotate it in Wrangler to match how it sits on your body when standing.
+plugins-bluetooth-none = No controller connected yet.

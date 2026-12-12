@@ -30,7 +30,8 @@ import {
 import { initStores } from './store';
 import { closeLogger, logger } from './logger';
 
-import { spawn } from 'node:child_process';
+import { ChildProcess, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { discordPresence } from './presence';
 import { options } from './cli';
 import { ServerStatusEvent } from 'electron/preload/interface';
@@ -213,6 +214,34 @@ handleIpc(IPC_CHANNELS.GET_FOLDER, (e, folder) => {
 
 handleIpc(IPC_CHANNELS.IS_STEAM, () => {
   return options.steam;
+});
+
+// BOBvr : plugins, des programmes du dossier "plugins" de l'installation lances
+// a cote de BOBvr (Wrangler : manettes Nintendo en Bluetooth comme capteurs)
+const PLUGIN_EXES = { wrangler: 'slimevr-wrangler.exe' } as const;
+const pluginProcesses = new Map<string, ChildProcess>();
+
+handleIpc(IPC_CHANNELS.PLUGIN, (e, id, action) => {
+  if (!Object.hasOwn(PLUGIN_EXES, id)) return 'missing';
+  const exe = join(getExeFolder(), 'plugins', PLUGIN_EXES[id]);
+  if (action === 'stop') {
+    pluginProcesses.get(id)?.kill();
+    pluginProcesses.delete(id);
+  } else if (action === 'start' && !pluginProcesses.has(id) && existsSync(exe)) {
+    // Pas de windowsHide : il cacherait aussi la fenetre du programme
+    const child = spawn(exe, [], { cwd: dirname(exe), shell: false });
+    const forget = () => {
+      if (pluginProcesses.get(id) === child) pluginProcesses.delete(id);
+    };
+    child.on('error', (err) => {
+      logger.error({ err, id }, 'Plugin failed');
+      forget();
+    });
+    child.on('exit', forget);
+    pluginProcesses.set(id, child);
+  }
+  if (pluginProcesses.has(id)) return 'running';
+  return existsSync(exe) ? 'stopped' : 'missing';
 });
 
 const defaultWindowState: {
@@ -536,6 +565,7 @@ app.whenReady().then(async () => {
     event.preventDefault();
     logger.info('App quitting, saving...');
     server?.close();
+    pluginProcesses.forEach((child) => child.kill());
     await server?.waitForExit();
     await stores.settings.save();
     await stores.cache.save();

@@ -48,4 +48,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setPresence: (options) => ipcRenderer.invoke(IPC_CHANNELS.DISCORD_PRESENCE, options),
   getInstallDir: () => ipcRenderer.invoke(IPC_CHANNELS.GET_FOLDER, 'exe'),
   isSteam: () => ipcRenderer.invoke(IPC_CHANNELS.IS_STEAM),
+  plugin: (id, action) => ipcRenderer.invoke(IPC_CHANNELS.PLUGIN, id, action),
 } satisfies IElectronAPI);

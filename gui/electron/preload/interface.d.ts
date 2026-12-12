@@ -39,6 +39,12 @@ export type GHReturn = {
     | null;
 };
 
+// BOBvr : plugins = programmes a cote, lances avec BOBvr
+export type PluginId = 'wrangler';
+export type PluginAction = 'start' | 'stop' | 'status';
+// missing : le programme n'est pas dans l'installation
+export type PluginStatus = 'running' | 'stopped' | 'missing';
+
 export type DiscordPresence =
   | { enable: false }
   | { enable: true; activity: string; iconText: string | undefined };
@@ -65,6 +71,7 @@ export interface IElectronAPI {
   setPresence: (options: DiscordPresence) => void;
   getInstallDir: () => Promise<string>;
   isSteam: () => Promise<boolean>;
+  plugin: (id: PluginId, action: PluginAction) => Promise<PluginStatus>;
 }
 
 declare global {

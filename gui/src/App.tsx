@@ -35,6 +35,7 @@ import { MountingChoose } from './components/onboarding/pages/mounting/MountingC
 import { VersionUpdateModal } from './components/VersionUpdateModal';
 import { ModUpdateAlert } from './components/ModUpdateAlert';
 import { ModDefaults } from './components/ModDefaults';
+import { PluginsLauncher, PluginsPage } from './components/plugins/Plugins';
 import semver from 'semver';
 import { useBreakpoint } from './hooks/breakpoint';
 import { VRModePage } from './components/vr-mode/VRModePage';
@@ -84,6 +85,7 @@ function Layout() {
       <VersionUpdateModal />
       <ModUpdateAlert />
       <ModDefaults />
+      <PluginsLauncher />
       <UnknownDeviceModal />
       <UdevRulesModal />
       <SentryRoutes>
@@ -109,6 +111,14 @@ function Layout() {
             element={
               <MainLayout isMobile={isMobile} full>
                 <VRModePage />
+              </MainLayout>
+            }
+          />
+          <Route
+            path="/plugins"
+            element={
+              <MainLayout isMobile={isMobile}>
+                <PluginsPage />
               </MainLayout>
             }
           />

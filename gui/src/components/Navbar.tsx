@@ -9,6 +9,7 @@ import { useBreakpoint } from '@/hooks/breakpoint';
 import { HomeIcon } from './commons/icon/HomeIcon';
 import { SkiIcon } from './commons/icon/SkiIcon';
 import { WifiIcon } from './commons/icon/WifiIcon';
+import { PuzzleIcon } from './commons/icon/PuzzleIcon';
 
 export function NavButton({
   to,
@@ -100,6 +101,9 @@ export function MainLinks() {
         state={{ alonePage: true }}
       >
         {l10n.getString('navbar-connect_trackers')}
+      </NavButton>
+      <NavButton to="/plugins" icon={<PuzzleIcon />}>
+        {l10n.getString('navbar-plugins')}
       </NavButton>
     </>
   );
