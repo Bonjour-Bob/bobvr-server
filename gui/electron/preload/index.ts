@@ -50,4 +50,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   isSteam: () => ipcRenderer.invoke(IPC_CHANNELS.IS_STEAM),
   plugin: (id, action) => ipcRenderer.invoke(IPC_CHANNELS.PLUGIN, id, action),
   plugins: (action, id) => ipcRenderer.invoke(IPC_CHANNELS.PLUGIN_LIST, action, id),
+  pluginMod: (id) => ipcRenderer.invoke(IPC_CHANNELS.PLUGIN_MOD, id),
 } satisfies IElectronAPI);

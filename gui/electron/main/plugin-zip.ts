@@ -3,13 +3,16 @@ import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 
-// BOBvr : plugin en .zip. Le zip est decompresse dans son propre dossier, puis
-// on prend le programme indique par un plugin.json ({ name, description, exe })
-// ou, sans plugin.json, le .exe le moins profond.
+// BOBvr : plugin en .zip. Le zip est decompresse dans son propre dossier. Un
+// plugin.json ({ name, description, exe, script, style }) indique le programme
+// a lancer et/ou le mod (JavaScript, CSS) a charger dans l'interface ; sans
+// plugin.json, on lance le .exe le moins profond.
 export type ZipPlugin = {
   name?: string;
   description?: string;
-  exe: string;
+  exe?: string;
+  script?: string;
+  style?: string;
 };
 
 // tar de Windows (bsdtar, lit les zip et refuse les chemins qui sortent du
@@ -45,13 +48,22 @@ export async function installZipPlugin(
       .sort((a, b) => depth(a) - depth(b))[0];
     if (manifestFile) {
       const m = JSON.parse(await readFile(manifestFile, 'utf-8'));
-      const exe = resolve(manifestFile, '..', String(m.exe ?? ''));
-      if (!inside(dir, exe) || !existsSync(exe)) throw new Error('manifest exe');
-      return {
+      // Chaque fichier indique doit exister dans le dossier du plugin
+      const file = (key: string) => {
+        if (m[key] === undefined) return undefined;
+        const path = resolve(manifestFile, '..', String(m[key]));
+        if (!inside(dir, path) || !existsSync(path)) throw new Error(key);
+        return path;
+      };
+      const plugin = {
         name: typeof m.name === 'string' ? m.name : undefined,
         description: typeof m.description === 'string' ? m.description : undefined,
-        exe,
+        exe: file('exe'),
+        script: file('script'),
+        style: file('style'),
       };
+      if (!plugin.exe && !plugin.script && !plugin.style) throw new Error('empty');
+      return plugin;
     }
     const exe = files
       .filter((f) => f.toLowerCase().endsWith('.exe'))

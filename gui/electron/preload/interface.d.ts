@@ -45,10 +45,14 @@ export type PluginId = string;
 export type PluginInfo = {
   id: string;
   name: string;
-  exe: string;
+  // Programme lance a cote de BOBvr
+  exe?: string;
   builtin: boolean;
   description?: string;
+  // Mod : script / style charges dans l'interface
+  mod: boolean;
 };
+export type PluginMod = { script?: string; style?: string };
 export type PluginAction = 'start' | 'stop' | 'status';
 // missing : le programme n'est pas dans l'installation
 export type PluginStatus = 'running' | 'stopped' | 'missing';
@@ -81,6 +85,7 @@ export interface IElectronAPI {
   isSteam: () => Promise<boolean>;
   plugin: (id: PluginId, action: PluginAction) => Promise<PluginStatus>;
   plugins: (action: 'list' | 'add' | 'remove', id?: PluginId) => Promise<PluginInfo[]>;
+  pluginMod: (id: PluginId) => Promise<PluginMod>;
 }
 
 declare global {

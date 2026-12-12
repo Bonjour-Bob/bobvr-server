@@ -12,6 +12,7 @@ import {
   PluginAction,
   PluginId,
   PluginInfo,
+  PluginMod,
   PluginStatus,
 } from './preload/interface';
 
@@ -32,6 +33,7 @@ export const IPC_CHANNELS = {
   IS_STEAM: 'is-steam',
   PLUGIN: 'plugin',
   PLUGIN_LIST: 'plugin-list',
+  PLUGIN_MOD: 'plugin-mod',
 } as const;
 
 export interface IpcInvokeMap {
@@ -66,4 +68,5 @@ export interface IpcInvokeMap {
     action: 'list' | 'add' | 'remove',
     id?: PluginId
   ) => Promise<PluginInfo[]>;
+  [IPC_CHANNELS.PLUGIN_MOD]: (id: PluginId) => Promise<PluginMod>;
 }

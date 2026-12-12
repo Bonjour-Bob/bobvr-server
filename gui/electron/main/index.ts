@@ -222,12 +222,15 @@ handleIpc(IPC_CHANNELS.IS_STEAM, () => {
 // autres sont des .exe ou des .zip choisis par l'utilisateur (gardes ici, cote
 // Electron : l'interface ne peut faire lancer qu'un programme choisi dans la
 // fenetre). Un .zip est decompresse dans <donnees>/plugins/<id> (dir).
+// script / style : mod charge dans l'interface (fichiers du zip)
 type CustomPlugin = {
   id: string;
   name: string;
-  exe: string;
+  exe?: string;
   description?: string;
   dir?: string;
+  script?: string;
+  style?: string;
 };
 const customPlugins = () => stores.settings.get<CustomPlugin[]>('plugins') ?? [];
 const pluginExe = (id: string) =>
@@ -258,13 +261,15 @@ handleIpc(IPC_CHANNELS.PLUGIN_LIST, async (e, action, id) => {
             name: zip.name ?? name,
             description: zip.description,
             exe: zip.exe,
+            script: zip.script,
+            style: zip.style,
             dir,
           },
         ]);
       } else {
         dialog.showErrorBox(
           'BOBvr',
-          `Impossible d'utiliser ${basename(file)} : aucun programme (.exe) dedans, ou zip abime.`
+          `Impossible d'utiliser ${basename(file)} : ni programme (.exe) ni mod dedans, ou plugin.json / zip abime.`
         );
       }
     } else if (!customPlugins().some((p) => p.exe === file)) {
@@ -289,11 +294,27 @@ handleIpc(IPC_CHANNELS.PLUGIN_LIST, async (e, action, id) => {
     {
       id: 'wrangler',
       name: 'Wrangler Joycon',
-      exe: pluginExe('wrangler')!,
+      exe: pluginExe('wrangler'),
       builtin: true,
+      mod: false,
     },
-    ...customPlugins().map((p) => ({ ...p, builtin: false })),
+    ...customPlugins().map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      exe: p.exe,
+      builtin: false,
+      mod: !!(p.script || p.style),
+    })),
   ];
+});
+
+// Code et style d'un mod, lus dans le dossier du plugin
+handleIpc(IPC_CHANNELS.PLUGIN_MOD, async (e, id) => {
+  const plugin = customPlugins().find((p) => p.id === id);
+  const read = (file?: string) =>
+    file ? readFile(file, 'utf-8').catch(() => undefined) : undefined;
+  return { script: await read(plugin?.script), style: await read(plugin?.style) };
 });
 
 handleIpc(IPC_CHANNELS.PLUGIN, (e, id, action) => {

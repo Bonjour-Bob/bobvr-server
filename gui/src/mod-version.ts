@@ -15,6 +15,7 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
     version: '0.9.4',
     changes: [
       'Nouvelle page « Plugins » (barre de gauche) : des modules optionnels qui se lancent en même temps que BOBvr. Bouton « Ajouter un plugin » pour ajouter n’importe quel programme (.exe) ou un .zip (décompressé par BOBvr, avec un plugin.json facultatif pour le nom, la description et le programme à lancer), avec son interrupteur, et « Retirer » pour l’enlever de la liste.',
+      'Mods : un plugin en .zip peut modifier BOBvr lui-même. Dans son plugin.json, « script » (JavaScript) et « style » (CSS) sont chargés dans l’interface quand il est activé (éteindre le mod recharge BOBvr sans lui). Un exemple de mod avec son mode d’emploi (LISEZMOI.txt) est sur le Bureau.',
       'Plugin Wrangler Joycon : tes manettes Nintendo (Joy-Con, manettes Pro) deviennent des capteurs, avec le Bluetooth du PC. Active-le dans Plugins, la fenêtre de Wrangler s’ouvre : appaire la manette dans le Bluetooth de Windows puis clique sur « Search for Joycons ». Les manettes apparaissent dans « Connecter les capteurs », section « Capteurs Bluetooth ».',
       'Réinitialisation complète : les images de la bonne posture (de face, de côté, et la posture à éviter) s’affichent de nouveau.',
     ],

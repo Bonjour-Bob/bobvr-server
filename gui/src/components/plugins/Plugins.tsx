@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
 import { atom, useAtomValue } from 'jotai';
 import { BoardType } from 'solarxr-protocol';
-import { PluginInfo, PluginStatus } from 'electron/preload/interface';
+import {
+  IElectronAPI,
+  PluginInfo,
+  PluginStatus,
+} from 'electron/preload/interface';
 import { useConfig } from '@/hooks/config';
 import { useElectron } from '@/hooks/electron';
 import { connectedTrackersAtom } from '@/store/app-store';
@@ -10,6 +15,7 @@ import { CheckboxInternal } from '@/components/commons/Checkbox';
 import { Typography } from '@/components/commons/Typography';
 import { PuzzleIcon } from '@/components/commons/icon/PuzzleIcon';
 import { TrackerCard } from '@/components/tracker/TrackerCard';
+import { MOD_VERSION } from '@/mod-version';
 
 // BOBvr : plugins = programmes lances a cote de BOBvr par electron/main.
 // Wrangler (fourni) envoie les manettes Nintendo en Bluetooth au serveur comme
@@ -23,7 +29,42 @@ const wranglerTrackersAtom = atom((get) =>
   )
 );
 
-/** Lance les plugins actives (au demarrage, et quand on en active un). */
+// Ce que les mods peuvent utiliser (window.BOBvr) : React de l'app pour
+// afficher leurs propres elements, et la version de BOBvr.
+declare global {
+  interface Window {
+    BOBvr: {
+      version: string;
+      React: typeof React;
+      createRoot: typeof createRoot;
+    };
+  }
+}
+window.BOBvr = { version: MOD_VERSION, React, createRoot };
+
+// Un mod charge ne peut pas etre decharge : on recharge l'interface pour l'enlever
+const loadedMods = new Set<string>();
+
+async function loadMod(api: IElectronAPI, id: string) {
+  if (loadedMods.has(id)) return;
+  loadedMods.add(id);
+  const { script, style } = await api.pluginMod(id);
+  if (style) {
+    const el = document.createElement('style');
+    el.dataset.bobvrMod = id;
+    el.textContent = style;
+    document.head.append(el);
+  }
+  if (script) {
+    // Une erreur du mod reste dans le mod (script a part), l'app continue
+    const el = document.createElement('script');
+    el.dataset.bobvrMod = id;
+    el.textContent = script;
+    document.head.append(el);
+  }
+}
+
+/** Lance les plugins actives et charge les mods (au demarrage, et quand on en active un). */
 export function PluginsLauncher() {
   const { config } = useConfig();
   const electron = useElectron();
@@ -31,7 +72,15 @@ export function PluginsLauncher() {
 
   useEffect(() => {
     if (!electron.isElectron) return;
-    enabled.forEach((id) => electron.api.plugin(id, 'start'));
+    const { api } = electron;
+    api.plugins('list').then((plugins) =>
+      plugins
+        .filter((p) => enabled.includes(p.id))
+        .forEach((p) => {
+          if (p.exe) api.plugin(p.id, 'start');
+          if (p.mod) loadMod(api, p.id);
+        })
+    );
   }, [enabled.join()]);
 
   return null;
@@ -74,7 +123,7 @@ function PluginCard({
   const [status, setStatus] = useState<PluginStatus>('missing');
 
   useEffect(() => {
-    if (!electron.isElectron) return;
+    if (!electron.isElectron || !plugin.exe) return;
     const check = () =>
       electron.api.plugin(plugin.id, 'status').then(setStatus);
     check();
@@ -82,15 +131,16 @@ function PluginCard({
     return () => clearInterval(timer);
   }, [plugin.id]);
 
-  const toggle = (on: boolean) => {
-    setConfig({
+  const toggle = async (on: boolean) => {
+    // Le lancement est fait par PluginsLauncher
+    if (!on && electron.isElectron && plugin.exe)
+      electron.api.plugin(plugin.id, 'stop').then(setStatus);
+    await setConfig({
       enabledPlugins: on
         ? [...enabledList, plugin.id]
         : enabledList.filter((id) => id !== plugin.id),
     });
-    // Le lancement est fait par PluginsLauncher
-    if (!on && electron.isElectron)
-      electron.api.plugin(plugin.id, 'stop').then(setStatus);
+    if (!on && loadedMods.has(plugin.id)) location.reload();
   };
 
   const wrangler = plugin.id === 'wrangler';
@@ -113,10 +163,13 @@ function PluginCard({
           <Typography color="secondary" id="plugins-wrangler-description" />
         ) : (
           <Typography color="secondary" truncate={!plugin.description}>
-            {plugin.description ?? plugin.exe}
+            {plugin.description ?? plugin.exe ?? ''}
           </Typography>
         )}
-        {status === 'missing' ? (
+        {plugin.mod && enabled && (
+          <Typography color="text-status-success" id="plugins-mod-loaded" />
+        )}
+        {!plugin.exe ? null : status === 'missing' ? (
           <Typography color="text-status-critical" id={missingId} />
         ) : (
           enabled &&
@@ -169,9 +222,10 @@ export function PluginsPage() {
   const remove = async (id: string) => {
     if (!electron.isElectron) return;
     setPlugins(await electron.api.plugins('remove', id));
-    setConfig({
+    await setConfig({
       enabledPlugins: (config?.enabledPlugins ?? []).filter((p) => p !== id),
     });
+    if (loadedMods.has(id)) location.reload();
   };
 
   return (
