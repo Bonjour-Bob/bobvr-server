@@ -42,7 +42,13 @@ export type GHReturn = {
 // BOBvr : plugins = programmes a cote, lances avec BOBvr
 // 'wrangler' (fourni avec BOBvr) ou un plugin ajoute (custom-...)
 export type PluginId = string;
-export type PluginInfo = { id: string; name: string; exe: string; builtin: boolean };
+export type PluginInfo = {
+  id: string;
+  name: string;
+  exe: string;
+  builtin: boolean;
+  description?: string;
+};
 export type PluginAction = 'start' | 'stop' | 'status';
 // missing : le programme n'est pas dans l'installation
 export type PluginStatus = 'running' | 'stopped' | 'missing';

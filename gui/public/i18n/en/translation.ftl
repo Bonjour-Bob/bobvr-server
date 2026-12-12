@@ -1775,7 +1775,7 @@ plugins-bluetooth-description = Nintendo controllers sent by the Wrangler plugin
     3. Rotate it in Wrangler to match how it sits on your body when standing.
 plugins-bluetooth-none = No controller connected yet.
 plugins-add = Add a plugin
-plugins-add-description = Pick a program (.exe) on your PC: it starts with BOBvr when it is on.
+plugins-add-description = Pick a program (.exe) or a .zip on your PC: it starts with BOBvr when it is on. A .zip is unpacked by BOBvr (and deleted when you remove the plugin). Inside, BOBvr starts the .exe named in a plugin.json file (example: {"{"} "name": "My plugin", "description": "…", "exe": "MyPlugin.exe" {"}"}), otherwise the first .exe found.
 plugins-remove = Remove
 plugins-custom-status-running = Program running
 plugins-custom-status-missing = Program not found (moved or deleted). Remove it and add it again.

@@ -35,7 +35,8 @@ import { existsSync } from 'node:fs';
 import { discordPresence } from './presence';
 import { options } from './cli';
 import { ServerStatusEvent } from 'electron/preload/interface';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { installZipPlugin } from './plugin-zip';
 import { MenuItem } from 'electron/main';
 
 type Stores = Awaited<ReturnType<typeof initStores>>;
@@ -218,9 +219,16 @@ handleIpc(IPC_CHANNELS.IS_STEAM, () => {
 
 // BOBvr : plugins, des programmes lances a cote de BOBvr. Wrangler (manettes
 // Nintendo en Bluetooth) est dans le dossier "plugins" de l'installation, les
-// autres sont des .exe choisis par l'utilisateur (gardes ici, cote Electron :
-// l'interface ne peut faire lancer qu'un programme choisi dans la fenetre).
-type CustomPlugin = { id: string; name: string; exe: string };
+// autres sont des .exe ou des .zip choisis par l'utilisateur (gardes ici, cote
+// Electron : l'interface ne peut faire lancer qu'un programme choisi dans la
+// fenetre). Un .zip est decompresse dans <donnees>/plugins/<id> (dir).
+type CustomPlugin = {
+  id: string;
+  name: string;
+  exe: string;
+  description?: string;
+  dir?: string;
+};
 const customPlugins = () => stores.settings.get<CustomPlugin[]>('plugins') ?? [];
 const pluginExe = (id: string) =>
   id === 'wrangler'
@@ -232,20 +240,46 @@ handleIpc(IPC_CHANNELS.PLUGIN_LIST, async (e, action, id) => {
   if (action === 'add') {
     const result = await dialog.showOpenDialog({
       properties: ['openFile'],
-      filters: [{ name: 'Programme', extensions: ['exe'] }],
+      filters: [{ name: 'Programme ou zip', extensions: ['exe', 'zip'] }],
     });
-    const exe = result.filePaths[0];
-    if (!result.canceled && exe && !customPlugins().some((p) => p.exe === exe)) {
-      const plugin = {
-        id: `custom-${Date.now()}`,
-        name: basename(exe, extname(exe)),
-        exe,
-      };
-      stores.settings.set('plugins', [...customPlugins(), plugin]);
+    const file = result.filePaths[0];
+    const newId = `custom-${Date.now()}`;
+    const name = file ? basename(file, extname(file)) : '';
+    if (result.canceled || !file) {
+      // rien
+    } else if (extname(file).toLowerCase() === '.zip') {
+      const dir = join(getGuiDataFolder(), 'plugins', newId);
+      const zip = await installZipPlugin(file, dir);
+      if (zip) {
+        stores.settings.set('plugins', [
+          ...customPlugins(),
+          {
+            id: newId,
+            name: zip.name ?? name,
+            description: zip.description,
+            exe: zip.exe,
+            dir,
+          },
+        ]);
+      } else {
+        dialog.showErrorBox(
+          'BOBvr',
+          `Impossible d'utiliser ${basename(file)} : aucun programme (.exe) dedans, ou zip abime.`
+        );
+      }
+    } else if (!customPlugins().some((p) => p.exe === file)) {
+      stores.settings.set('plugins', [
+        ...customPlugins(),
+        { id: newId, name, exe: file },
+      ]);
     }
   } else if (action === 'remove' && id) {
     pluginProcesses.get(id)?.kill();
     pluginProcesses.delete(id);
+    // Dossier d'un zip : decompresse par BOBvr, donc supprime avec le plugin
+    const dir = customPlugins().find((p) => p.id === id)?.dir;
+    if (dir)
+      await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
     stores.settings.set(
       'plugins',
       customPlugins().filter((p) => p.id !== id)

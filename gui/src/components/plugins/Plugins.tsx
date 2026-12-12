@@ -112,8 +112,8 @@ function PluginCard({
         {wrangler ? (
           <Typography color="secondary" id="plugins-wrangler-description" />
         ) : (
-          <Typography color="secondary" truncate>
-            {plugin.exe}
+          <Typography color="secondary" truncate={!plugin.description}>
+            {plugin.description ?? plugin.exe}
           </Typography>
         )}
         {status === 'missing' ? (

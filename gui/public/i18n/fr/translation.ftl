@@ -1754,7 +1754,7 @@ plugins-bluetooth-description = Manettes Nintendo envoyées par le plugin Wrangl
     3. Tourne-la dans Wrangler pour qu'elle ait le même sens que sur ton corps debout.
 plugins-bluetooth-none = Aucune manette connectée pour l'instant.
 plugins-add = Ajouter un plugin
-plugins-add-description = Choisis un programme (.exe) sur ton PC : il se lancera avec BOBvr quand il est activé.
+plugins-add-description = Choisis un programme (.exe) ou un .zip sur ton PC : il se lancera avec BOBvr quand il est activé. Un .zip est décompressé par BOBvr (et supprimé si tu retires le plugin). Dedans, BOBvr lance le .exe indiqué par un fichier plugin.json (exemple : {"{"} "name": "Mon plugin", "description": "…", "exe": "MonPlugin.exe" {"}"}), sinon le premier .exe trouvé.
 plugins-remove = Retirer
 plugins-custom-status-running = Programme lancé
 plugins-custom-status-missing = Programme introuvable (déplacé ou supprimé). Retire-le puis rajoute-le.
