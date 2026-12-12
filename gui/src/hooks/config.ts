@@ -69,8 +69,8 @@ export interface Config {
   skeletonPreview: boolean;
   lastUsedProportions: 'manual' | 'autobone' | 'scaled' | null;
   dontShowUdevModal: boolean;
-  // BOBvr : plugin Wrangler (manettes Nintendo) lance avec BOBvr
-  wranglerPlugin: boolean;
+  // BOBvr : plugins actives, lances avec BOBvr (page Plugins)
+  enabledPlugins: string[];
 }
 
 export interface ConfigContext {
@@ -104,7 +104,7 @@ export const defaultConfig: Config = {
   skeletonPreview: true,
   lastUsedProportions: null,
   dontShowUdevModal: false,
-  wranglerPlugin: false,
+  enabledPlugins: [],
 };
 
 const localStore: CrossStorage = {

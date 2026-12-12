@@ -11,6 +11,7 @@ import {
   OSStats,
   PluginAction,
   PluginId,
+  PluginInfo,
   PluginStatus,
 } from './preload/interface';
 
@@ -30,6 +31,7 @@ export const IPC_CHANNELS = {
   DISCORD_PRESENCE: 'discord-presence',
   IS_STEAM: 'is-steam',
   PLUGIN: 'plugin',
+  PLUGIN_LIST: 'plugin-list',
 } as const;
 
 export interface IpcInvokeMap {
@@ -60,4 +62,8 @@ export interface IpcInvokeMap {
   [IPC_CHANNELS.DISCORD_PRESENCE]: (options: DiscordPresence) => void;
   [IPC_CHANNELS.IS_STEAM]: () => boolean;
   [IPC_CHANNELS.PLUGIN]: (id: PluginId, action: PluginAction) => PluginStatus;
+  [IPC_CHANNELS.PLUGIN_LIST]: (
+    action: 'list' | 'add' | 'remove',
+    id?: PluginId
+  ) => Promise<PluginInfo[]>;
 }

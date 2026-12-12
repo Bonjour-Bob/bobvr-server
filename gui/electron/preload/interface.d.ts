@@ -40,7 +40,9 @@ export type GHReturn = {
 };
 
 // BOBvr : plugins = programmes a cote, lances avec BOBvr
-export type PluginId = 'wrangler';
+// 'wrangler' (fourni avec BOBvr) ou un plugin ajoute (custom-...)
+export type PluginId = string;
+export type PluginInfo = { id: string; name: string; exe: string; builtin: boolean };
 export type PluginAction = 'start' | 'stop' | 'status';
 // missing : le programme n'est pas dans l'installation
 export type PluginStatus = 'running' | 'stopped' | 'missing';
@@ -72,6 +74,7 @@ export interface IElectronAPI {
   getInstallDir: () => Promise<string>;
   isSteam: () => Promise<boolean>;
   plugin: (id: PluginId, action: PluginAction) => Promise<PluginStatus>;
+  plugins: (action: 'list' | 'add' | 'remove', id?: PluginId) => Promise<PluginInfo[]>;
 }
 
 declare global {

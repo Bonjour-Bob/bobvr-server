@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import { atom, useAtomValue } from 'jotai';
 import { BoardType } from 'solarxr-protocol';
-import { PluginStatus } from 'electron/preload/interface';
+import { PluginInfo, PluginStatus } from 'electron/preload/interface';
 import { useConfig } from '@/hooks/config';
 import { useElectron } from '@/hooks/electron';
 import { connectedTrackersAtom } from '@/store/app-store';
+import { Button } from '@/components/commons/Button';
 import { CheckboxInternal } from '@/components/commons/Checkbox';
 import { Typography } from '@/components/commons/Typography';
+import { PuzzleIcon } from '@/components/commons/icon/PuzzleIcon';
 import { TrackerCard } from '@/components/tracker/TrackerCard';
 
-// BOBvr : plugins = programmes a cote de BOBvr (dossier "plugins" de
-// l'installation), lances par electron/main. Un seul pour l'instant : Wrangler,
-// qui envoie les manettes Nintendo en Bluetooth au serveur comme capteurs.
+// BOBvr : plugins = programmes lances a cote de BOBvr par electron/main.
+// Wrangler (fourni) envoie les manettes Nintendo en Bluetooth au serveur comme
+// capteurs ; les autres sont des .exe ajoutes par l'utilisateur.
 
 // Manettes envoyees par Wrangler (type de carte WRANGLER)
 const wranglerTrackersAtom = atom((get) =>
@@ -25,12 +27,12 @@ const wranglerTrackersAtom = atom((get) =>
 export function PluginsLauncher() {
   const { config } = useConfig();
   const electron = useElectron();
-  const enabled = !!config?.wranglerPlugin;
+  const enabled = config?.enabledPlugins ?? [];
 
   useEffect(() => {
-    if (enabled && electron.isElectron)
-      electron.api.plugin('wrangler', 'start');
-  }, [enabled]);
+    if (!electron.isElectron) return;
+    enabled.forEach((id) => electron.api.plugin(id, 'start'));
+  }, [enabled.join()]);
 
   return null;
 }
@@ -57,74 +59,144 @@ function JoyconIcon() {
   );
 }
 
-export function PluginsPage() {
+function PluginCard({
+  plugin,
+  onRemove,
+}: {
+  plugin: PluginInfo;
+  onRemove: () => void;
+}) {
   const { config, setConfig } = useConfig();
   const electron = useElectron();
-  const enabled = !!config?.wranglerPlugin;
+  const enabledList = config?.enabledPlugins ?? [];
+  const enabled = enabledList.includes(plugin.id);
   const controllers = useAtomValue(wranglerTrackersAtom).length;
   const [status, setStatus] = useState<PluginStatus>('missing');
 
   useEffect(() => {
     if (!electron.isElectron) return;
     const check = () =>
-      electron.api.plugin('wrangler', 'status').then(setStatus);
+      electron.api.plugin(plugin.id, 'status').then(setStatus);
     check();
     const timer = setInterval(check, 2000);
     return () => clearInterval(timer);
-  }, []);
+  }, [plugin.id]);
 
   const toggle = (on: boolean) => {
-    setConfig({ wranglerPlugin: on });
+    setConfig({
+      enabledPlugins: on
+        ? [...enabledList, plugin.id]
+        : enabledList.filter((id) => id !== plugin.id),
+    });
     // Le lancement est fait par PluginsLauncher
     if (!on && electron.isElectron)
-      electron.api.plugin('wrangler', 'stop').then(setStatus);
+      electron.api.plugin(plugin.id, 'stop').then(setStatus);
+  };
+
+  const wrangler = plugin.id === 'wrangler';
+  const missingId = wrangler
+    ? 'plugins-status-missing'
+    : 'plugins-custom-status-missing';
+
+  return (
+    <div className="flex gap-4 items-center bg-background-60 rounded-lg p-5">
+      <div className="shrink-0 w-8 flex justify-center fill-background-30">
+        {wrangler ? <JoyconIcon /> : <PuzzleIcon />}
+      </div>
+      <div className="flex flex-col gap-1 grow min-w-0">
+        {wrangler ? (
+          <Typography bold id="plugins-wrangler-name" />
+        ) : (
+          <Typography bold>{plugin.name}</Typography>
+        )}
+        {wrangler ? (
+          <Typography color="secondary" id="plugins-wrangler-description" />
+        ) : (
+          <Typography color="secondary" truncate>
+            {plugin.exe}
+          </Typography>
+        )}
+        {status === 'missing' ? (
+          <Typography color="text-status-critical" id={missingId} />
+        ) : (
+          enabled &&
+          (status === 'running' ? (
+            <Typography
+              color="text-status-success"
+              id={
+                wrangler
+                  ? 'plugins-status-running'
+                  : 'plugins-custom-status-running'
+              }
+              vars={{ count: controllers }}
+            />
+          ) : (
+            <Typography
+              color="text-status-warning"
+              id="plugins-status-stopped"
+            />
+          ))
+        )}
+      </div>
+      {!plugin.builtin && (
+        <Button variant="tertiary" onClick={onRemove} id="plugins-remove" />
+      )}
+      <div className="flex flex-col items-center w-24 shrink-0">
+        <CheckboxInternal
+          variant="toggle"
+          name={`plugin-${plugin.id}`}
+          checked={enabled}
+          onChange={(e) => toggle(e.currentTarget.checked)}
+        />
+        <Typography
+          color="secondary"
+          id={enabled ? 'plugins-enabled' : 'plugins-disabled'}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function PluginsPage() {
+  const { config, setConfig } = useConfig();
+  const electron = useElectron();
+  const [plugins, setPlugins] = useState<PluginInfo[]>([]);
+
+  useEffect(() => {
+    if (electron.isElectron) electron.api.plugins('list').then(setPlugins);
+  }, []);
+
+  const remove = async (id: string) => {
+    if (!electron.isElectron) return;
+    setPlugins(await electron.api.plugins('remove', id));
+    setConfig({
+      enabledPlugins: (config?.enabledPlugins ?? []).filter((p) => p !== id),
+    });
   };
 
   return (
     <div className="flex flex-col gap-2 p-4 xs:p-6 w-full max-w-4xl">
       <Typography variant="main-title" id="plugins-title" />
       <Typography color="secondary" id="plugins-description" />
-      <div className="flex gap-4 items-center bg-background-60 rounded-lg p-5 mt-4">
-        <div className="shrink-0">
-          <JoyconIcon />
-        </div>
-        <div className="flex flex-col gap-1 grow">
-          <Typography bold id="plugins-wrangler-name" />
-          <Typography color="secondary" id="plugins-wrangler-description" />
-          {status === 'missing' ? (
-            <Typography
-              color="text-status-critical"
-              id="plugins-status-missing"
-            />
-          ) : (
-            enabled &&
-            (status === 'running' ? (
-              <Typography
-                color="text-status-success"
-                id="plugins-status-running"
-                vars={{ count: controllers }}
-              />
-            ) : (
-              <Typography
-                color="text-status-warning"
-                id="plugins-status-stopped"
-              />
-            ))
-          )}
-        </div>
-        <div className="flex flex-col items-center w-24 shrink-0">
-          <CheckboxInternal
-            variant="toggle"
-            name="wrangler-plugin"
-            checked={enabled}
-            onChange={(e) => toggle(e.currentTarget.checked)}
+      <div className="flex flex-col gap-3 mt-4">
+        {plugins.map((plugin) => (
+          <PluginCard
+            key={plugin.id}
+            plugin={plugin}
+            onRemove={() => remove(plugin.id)}
           />
-          <Typography
-            color="secondary"
-            id={enabled ? 'plugins-enabled' : 'plugins-disabled'}
-          />
-        </div>
+        ))}
       </div>
+      {electron.isElectron && (
+        <div className="flex flex-col gap-2 mt-4 items-start">
+          <Button
+            variant="secondary"
+            onClick={async () => setPlugins(await electron.api.plugins('add'))}
+            id="plugins-add"
+          />
+          <Typography color="secondary" id="plugins-add-description" />
+        </div>
+      )}
     </div>
   );
 }
@@ -133,7 +205,7 @@ export function PluginsPage() {
 export function BluetoothTrackersSection() {
   const { config } = useConfig();
   const trackers = useAtomValue(wranglerTrackersAtom);
-  if (!config?.wranglerPlugin) return null;
+  if (!config?.enabledPlugins?.includes('wrangler')) return null;
 
   return (
     <div className="flex flex-col gap-2 xs:col-span-2 bg-background-60 rounded-xl p-5">

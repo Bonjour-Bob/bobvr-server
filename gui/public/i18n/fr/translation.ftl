@@ -1745,7 +1745,7 @@ plugins-disabled = Désactivé
 plugins-wrangler-name = Wrangler Joycon
 plugins-wrangler-description = Utilise les manettes Nintendo (Joy-Con, manettes Pro) comme capteurs, avec le Bluetooth du PC. Ajoute une section « Capteurs Bluetooth » dans « Connecter les capteurs ».
 plugins-status-running = Module lancé, { $count } manette(s) connectée(s)
-plugins-status-stopped = La fenêtre de Wrangler a été fermée. Éteins puis rallume le plugin pour le relancer.
+plugins-status-stopped = Le programme a été fermé. Éteins puis rallume le plugin pour le relancer.
 plugins-status-missing = Wrangler n'est pas dans cette installation de BOBvr.
 plugins-bluetooth-title = Capteurs Bluetooth
 plugins-bluetooth-description = Manettes Nintendo envoyées par le plugin Wrangler.
@@ -1753,3 +1753,8 @@ plugins-bluetooth-description = Manettes Nintendo envoyées par le plugin Wrangl
     2. Dans la fenêtre de Wrangler, clique sur « Search for Joycons ».
     3. Tourne-la dans Wrangler pour qu'elle ait le même sens que sur ton corps debout.
 plugins-bluetooth-none = Aucune manette connectée pour l'instant.
+plugins-add = Ajouter un plugin
+plugins-add-description = Choisis un programme (.exe) sur ton PC : il se lancera avec BOBvr quand il est activé.
+plugins-remove = Retirer
+plugins-custom-status-running = Programme lancé
+plugins-custom-status-missing = Programme introuvable (déplacé ou supprimé). Retire-le puis rajoute-le.

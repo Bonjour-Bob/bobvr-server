@@ -11,7 +11,7 @@ import {
   Tray,
 } from 'electron';
 import { IPC_CHANNELS } from '../shared';
-import path, { dirname, join } from 'path';
+import path, { basename, dirname, extname, join } from 'path';
 import open from 'open';
 import trayIcon from '../resources/icons/icon.png?asset';
 import appleTrayIcon from '../resources/icons/Square30x30Logo.png?asset';
@@ -216,14 +216,55 @@ handleIpc(IPC_CHANNELS.IS_STEAM, () => {
   return options.steam;
 });
 
-// BOBvr : plugins, des programmes du dossier "plugins" de l'installation lances
-// a cote de BOBvr (Wrangler : manettes Nintendo en Bluetooth comme capteurs)
-const PLUGIN_EXES = { wrangler: 'slimevr-wrangler.exe' } as const;
+// BOBvr : plugins, des programmes lances a cote de BOBvr. Wrangler (manettes
+// Nintendo en Bluetooth) est dans le dossier "plugins" de l'installation, les
+// autres sont des .exe choisis par l'utilisateur (gardes ici, cote Electron :
+// l'interface ne peut faire lancer qu'un programme choisi dans la fenetre).
+type CustomPlugin = { id: string; name: string; exe: string };
+const customPlugins = () => stores.settings.get<CustomPlugin[]>('plugins') ?? [];
+const pluginExe = (id: string) =>
+  id === 'wrangler'
+    ? join(getExeFolder(), 'plugins', 'slimevr-wrangler.exe')
+    : customPlugins().find((p) => p.id === id)?.exe;
 const pluginProcesses = new Map<string, ChildProcess>();
 
+handleIpc(IPC_CHANNELS.PLUGIN_LIST, async (e, action, id) => {
+  if (action === 'add') {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [{ name: 'Programme', extensions: ['exe'] }],
+    });
+    const exe = result.filePaths[0];
+    if (!result.canceled && exe && !customPlugins().some((p) => p.exe === exe)) {
+      const plugin = {
+        id: `custom-${Date.now()}`,
+        name: basename(exe, extname(exe)),
+        exe,
+      };
+      stores.settings.set('plugins', [...customPlugins(), plugin]);
+    }
+  } else if (action === 'remove' && id) {
+    pluginProcesses.get(id)?.kill();
+    pluginProcesses.delete(id);
+    stores.settings.set(
+      'plugins',
+      customPlugins().filter((p) => p.id !== id)
+    );
+  }
+  return [
+    {
+      id: 'wrangler',
+      name: 'Wrangler Joycon',
+      exe: pluginExe('wrangler')!,
+      builtin: true,
+    },
+    ...customPlugins().map((p) => ({ ...p, builtin: false })),
+  ];
+});
+
 handleIpc(IPC_CHANNELS.PLUGIN, (e, id, action) => {
-  if (!Object.hasOwn(PLUGIN_EXES, id)) return 'missing';
-  const exe = join(getExeFolder(), 'plugins', PLUGIN_EXES[id]);
+  const exe = pluginExe(id);
+  if (!exe) return 'missing';
   if (action === 'stop') {
     pluginProcesses.get(id)?.kill();
     pluginProcesses.delete(id);
