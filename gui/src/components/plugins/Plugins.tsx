@@ -21,11 +21,13 @@ import { MOD_VERSION } from '@/mod-version';
 // Wrangler (fourni) envoie les manettes Nintendo en Bluetooth au serveur comme
 // capteurs ; les autres sont des .exe ajoutes par l'utilisateur.
 
-// Manettes envoyees par Wrangler (type de carte WRANGLER)
+// Manettes envoyees par Wrangler. Wrangler annonce le type de carte 0
+// (inconnu) : on le reconnait a son nom de firmware.
 const wranglerTrackersAtom = atom((get) =>
   get(connectedTrackersAtom).filter(
     ({ device }) =>
-      device?.hardwareInfo?.officialBoardType === BoardType.WRANGLER
+      device?.hardwareInfo?.officialBoardType === BoardType.WRANGLER ||
+      device?.hardwareInfo?.firmwareVersion === 'slimevr-wrangler'
   )
 );
 

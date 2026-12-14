@@ -1764,15 +1764,15 @@ plugins-description = Optional modules. An enabled plugin starts together with B
 plugins-enabled = On
 plugins-disabled = Off
 plugins-wrangler-name = Wrangler Joycon
-plugins-wrangler-description = Use Nintendo controllers (Joy-Con, Pro Controllers) as trackers, through the PC's Bluetooth. Adds a "Bluetooth trackers" section to "Connect trackers".
+plugins-wrangler-description = Use Nintendo controllers (Joy-Con, Joy-Con 2, Switch and Switch 2 Pro Controllers) as trackers, through the PC's Bluetooth. Adds a "Bluetooth trackers" section to "Connect trackers".
 plugins-status-running = Module running, { $count } controller(s) connected
 plugins-status-stopped = The program was closed. Turn the plugin off and on to start it again.
 plugins-status-missing = Wrangler is not part of this BOBvr installation.
 plugins-bluetooth-title = Bluetooth trackers
 plugins-bluetooth-description = Nintendo controllers sent by the Wrangler plugin.
-    1. Pair the controller in the Windows Bluetooth settings.
-    2. In the Wrangler window, click "Search for Joycons".
-    3. Rotate it in Wrangler to match how it sits on your body when standing.
+    Joy-Con (Switch 1): pair it in the Windows Bluetooth settings, then click "Search for Joycons" in the Wrangler window.
+    Joy-Con 2 (Switch 2): do NOT pair it in Windows. Hold the small SYNC button until the lights run: Wrangler connects it by itself. After a disconnection, press SYNC again.
+    Then rotate the controller in Wrangler to match how it sits on your body when standing.
 plugins-bluetooth-none = No controller connected yet.
 plugins-add = Add a plugin
 plugins-add-description = Pick a program (.exe) or a .zip on your PC: it starts with BOBvr when it is on. A .zip is unpacked by BOBvr (and deleted when you remove the plugin). A plugin can also be a mod that changes BOBvr: in plugin.json, "script" (JavaScript) and "style" (CSS) are loaded into the interface. Only install mods you trust. Inside, BOBvr starts the .exe named in a plugin.json file (example: {"{"} "name": "My plugin", "description": "…", "exe": "MyPlugin.exe" {"}"}), otherwise the first .exe found.

@@ -1743,15 +1743,15 @@ plugins-description = Modules optionnels. Un plugin activé se lance en même te
 plugins-enabled = Activé
 plugins-disabled = Désactivé
 plugins-wrangler-name = Wrangler Joycon
-plugins-wrangler-description = Utilise les manettes Nintendo (Joy-Con, manettes Pro) comme capteurs, avec le Bluetooth du PC. Ajoute une section « Capteurs Bluetooth » dans « Connecter les capteurs ».
+plugins-wrangler-description = Utilise les manettes Nintendo (Joy-Con, Joy-Con 2, manettes Pro de Switch et Switch 2) comme capteurs, avec le Bluetooth du PC. Ajoute une section « Capteurs Bluetooth » dans « Connecter les capteurs ».
 plugins-status-running = Module lancé, { $count } manette(s) connectée(s)
 plugins-status-stopped = Le programme a été fermé. Éteins puis rallume le plugin pour le relancer.
 plugins-status-missing = Wrangler n'est pas dans cette installation de BOBvr.
 plugins-bluetooth-title = Capteurs Bluetooth
 plugins-bluetooth-description = Manettes Nintendo envoyées par le plugin Wrangler.
-    1. Appaire la manette dans les réglages Bluetooth de Windows.
-    2. Dans la fenêtre de Wrangler, clique sur « Search for Joycons ».
-    3. Tourne-la dans Wrangler pour qu'elle ait le même sens que sur ton corps debout.
+    Joy-Con (Switch 1) : appaire-la dans les réglages Bluetooth de Windows, puis clique sur « Search for Joycons » dans la fenêtre de Wrangler.
+    Joy-Con 2 (Switch 2) : ne l'appaire PAS dans Windows. Garde le petit bouton SYNC appuyé jusqu'à ce que les voyants défilent : Wrangler la connecte tout seul. Après une déconnexion, rappuie sur SYNC.
+    Ensuite, tourne la manette dans Wrangler pour qu'elle ait le même sens que sur ton corps debout.
 plugins-bluetooth-none = Aucune manette connectée pour l'instant.
 plugins-add = Ajouter un plugin
 plugins-add-description = Choisis un programme (.exe) ou un .zip sur ton PC : il se lancera avec BOBvr quand il est activé. Un .zip est décompressé par BOBvr (et supprimé si tu retires le plugin). Un plugin peut aussi être un mod qui modifie BOBvr : dans plugin.json, « script » (JavaScript) et « style » (CSS) sont chargés dans l'interface. N'installe que des mods de confiance. Dedans, BOBvr lance le .exe indiqué par un fichier plugin.json (exemple : {"{"} "name": "Mon plugin", "description": "…", "exe": "MonPlugin.exe" {"}"}), sinon le premier .exe trouvé.
