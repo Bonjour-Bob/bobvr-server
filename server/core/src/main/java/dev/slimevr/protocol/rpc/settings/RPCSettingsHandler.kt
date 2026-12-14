@@ -367,6 +367,11 @@ class RPCSettingsHandler(var rpcHandler: RPCHandler, var api: ProtocolAPI) {
 			config.flatRelaxedPose.upperLegAngleInDeg = requestConfig.flatUpperLegAngle()
 			config.flatRelaxedPose.lowerLegAngleInDeg = requestConfig.flatLowerLegAngle()
 			config.flatRelaxedPose.footAngleInDeg = requestConfig.flatFootAngle()
+			// SlimeVR Mod: "lying in bed" toggle (sent as extraYawCorrection, see
+			// createStayAlignedSettings); only once the pose has been recorded
+			val lying = config.lyingRelaxedPose
+			val lyingRecorded = lying.upperLegAngleInDeg != 0f || lying.lowerLegAngleInDeg != 0f || lying.footAngleInDeg != 0f
+			lying.enabled = requestConfig.extraYawCorrection() && lyingRecorded
 		}
 
 		if (req.hidSettings() != null) {

@@ -21,7 +21,7 @@ import { useState } from 'react';
 
 export type StayAlignedSettingsForm = {
   enabled: boolean;
-  extraYawCorrection: boolean;
+  lyingEnabled: boolean; // BOBvr : pose « allongé dans le lit »
   hideYawCorrection: boolean;
   standingEnabled: boolean;
   standingUpperLegAngle: number;
@@ -40,7 +40,7 @@ export type StayAlignedSettingsForm = {
 
 export const defaultStayAlignedSettings: StayAlignedSettingsForm = {
   enabled: false,
-  extraYawCorrection: false,
+  lyingEnabled: false,
   hideYawCorrection: false,
   standingEnabled: false,
   standingUpperLegAngle: 0.0,
@@ -62,7 +62,9 @@ export function serializeStayAlignedSettings(
 ): StayAlignedSettingsT {
   const serialized = new StayAlignedSettingsT();
   serialized.enabled = settings.enabled;
-  serialized.extraYawCorrection = settings.extraYawCorrection;
+  // BOBvr : le protocole v21 n'a pas de champ pour la pose « allongé dans le
+  // lit » ; extraYawCorrection (inutilisé par le serveur) la transporte
+  serialized.extraYawCorrection = settings.lyingEnabled;
   serialized.hideYawCorrection = settings.hideYawCorrection;
   serialized.standingEnabled = settings.standingEnabled;
   serialized.standingUpperLegAngle = settings.standingUpperLegAngle;
@@ -82,7 +84,7 @@ export function serializeStayAlignedSettings(
 export function deserializeStayAlignedSettings(
   serialized: StayAlignedSettingsT
 ): StayAlignedSettingsForm {
-  return serialized;
+  return { ...serialized, lyingEnabled: serialized.extraYawCorrection };
 }
 
 function CopySettingsButton({ values }: { values: SettingsForm }) {
@@ -108,13 +110,13 @@ Stay Aligned
 GENERAL
 =======
 Enabled: ${config.enabled ? 'true' : 'false'}
-Extra yaw correction: ${boolify(config.extraYawCorrection)}
 Setup complete: ${boolify(config.setupComplete)}
 
 RELAXED POSES
 =============
 Standing: ${config.standingEnabled ? `Enabled (upper_leg=${numberFormat.format(config.standingUpperLegAngle)}, lower_leg=${numberFormat.format(config.standingLowerLegAngle)}, foot=${numberFormat.format(config.standingFootAngle)})` : 'Not enabled'}
 Sitting: ${config.sittingEnabled ? `Enabled (upper_leg=${numberFormat.format(config.sittingUpperLegAngle)}, lower_leg=${numberFormat.format(config.sittingLowerLegAngle)}, foot=${numberFormat.format(config.sittingFootAngle)})` : 'Not enabled'}
+Lying in bed: ${boolify(config.lyingEnabled)}
 Flat: ${config.flatEnabled ? `Enabled (upper_leg=${numberFormat.format(config.flatUpperLegAngle)}, lower_leg=${numberFormat.format(config.flatLowerLegAngle)}, foot=${numberFormat.format(config.flatFootAngle)})` : 'Not enabled'}
 
 TRACKERS
@@ -300,12 +302,17 @@ export function StayAlignedSettings({
                 />
               </Localized>
             </div>
-            <div className="flex gap-2 items-center">
-              <div className="flex-grow px-2">
-                <Typography>
-                  {l10n.getString('settings-stay_aligned-relaxed_poses-lying')}
-                </Typography>
-              </div>
+            <div className="flex gap-2">
+              <CheckBox
+                variant="toggle"
+                outlined
+                control={control}
+                name="stayAligned.lyingEnabled"
+                label={l10n.getString(
+                  'settings-stay_aligned-relaxed_poses-lying'
+                )}
+                disabled={!config.setupComplete}
+              />
               <LyingRelaxedPoseModal open={openLying} />
               <Localized id="settings-stay_aligned-relaxed_poses-save_pose">
                 <Button

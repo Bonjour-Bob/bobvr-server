@@ -453,7 +453,9 @@ fun createStayAlignedSettings(
 	.createStayAlignedSettings(
 		fbb,
 		config.enabled,
-		false, // deprecated
+		// SlimeVR Mod: extraYawCorrection (unused by this server) carries the
+		// "lying in bed" pose toggle, the v21 protocol has no field for it
+		config.lyingRelaxedPose.enabled,
 		config.hideYawCorrection,
 		config.standingRelaxedPose.enabled,
 		config.standingRelaxedPose.upperLegAngleInDeg,
