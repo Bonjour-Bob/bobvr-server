@@ -34,6 +34,7 @@ import dev.slimevr.tracking.trackers.*
 import dev.slimevr.tracking.trackers.udp.TrackersUDPServer
 import dev.slimevr.trackingchecklist.TrackingChecklistManager
 import dev.slimevr.util.ann.VRServerThread
+import dev.slimevr.websocketapi.PluginAPI
 import dev.slimevr.websocketapi.WebSocketVRBridge
 import io.eiren.util.Process
 import io.eiren.util.ann.ThreadSafe
@@ -163,6 +164,9 @@ class VRServer @JvmOverloads constructor(
 			tasks.add(Runnable { bridge.startBridge() })
 			bridges.add(bridge)
 		}
+
+		// BOBvr: API for plugins (ws://127.0.0.1:21120), see PluginAPI
+		PluginAPI(this).start()
 
 		// Initialize OSC handlers
 		vrcOSCHandler = VRCOSCHandler(

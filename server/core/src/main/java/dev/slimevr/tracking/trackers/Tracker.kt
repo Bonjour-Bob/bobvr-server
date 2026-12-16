@@ -426,10 +426,22 @@ class Tracker @JvmOverloads constructor(
 	}
 
 	/**
+	 * BOBvr: rotation added by a plugin on top of this tracker (world frame),
+	 * see PluginAPI. IDENTITY when no plugin corrects it.
+	 */
+	var pluginCorrection = Quaternion.IDENTITY
+
+	/**
+	 * Get the rotation of the tracker after the resetsHandler's corrections, filtering,
+	 * reset smoothing if applicable, and plugin corrections
+	 */
+	fun getRotation(): Quaternion = pluginCorrection * getRotationWithoutPlugins()
+
+	/**
 	 * Get the rotation of the tracker after the resetsHandler's corrections, filtering,
 	 * and reset smoothing if applicable
 	 */
-	fun getRotation(): Quaternion {
+	fun getRotationWithoutPlugins(): Quaternion {
 		var rot = getRotationNoResetSmooth()
 
 		if (yawResetSmoothing.remainingTime > 0f) {
