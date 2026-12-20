@@ -7,11 +7,12 @@ import java.util.Map;
 public enum SkeletonConfigToggles {
 
 	// SlimeVR Mod: defaults set for 1:1 tracking (no extended knee, no foot
-	// plant, no joint limits)
+	// plant, no joint limits); arms from the controllers (elbows bend, see
+	// HumanSkeleton.bendArmFromController)
 	EXTENDED_SPINE_MODEL(1, "Extended spine model", "extendedSpine", true),
 	EXTENDED_PELVIS_MODEL(2, "Extended pelvis model", "extendedPelvis", true),
 	EXTENDED_KNEE_MODEL(3, "Extended knee model", "extendedKnee", false),
-	FORCE_ARMS_FROM_HMD(4, "Force arms from HMD", "forceArmsFromHMD", true),
+	FORCE_ARMS_FROM_HMD(4, "Force arms from HMD", "forceArmsFromHMD", false),
 	FLOOR_CLIP(5, "Floor clip", "floorClip", false),
 	SKATING_CORRECTION(6, "Skating correction", "skatingCorrection", true),
 	TOE_SNAP(8, "Toe Snap", "toeSnap", false),

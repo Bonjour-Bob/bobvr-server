@@ -2,7 +2,7 @@
 // Grosse mise a jour : +0.1 (0.7 -> 0.8), major: true.
 // Petite mise a jour (correctif, petit reglage) : +0.0.1 (0.7 -> 0.7.1).
 // Ajouter les nouveautes en haut de MOD_CHANGELOG a chaque fois.
-export const MOD_VERSION = '0.9.4';
+export const MOD_VERSION = '0.9.4.1';
 
 export type ModChangelogEntry = {
   version: string;
@@ -11,6 +11,16 @@ export type ModChangelogEntry = {
 };
 
 export const MOD_CHANGELOG: ModChangelogEntry[] = [
+  {
+    version: '0.9.4.1',
+    changes: [
+      'Genoux à la même hauteur : nouveau bouton « Genoux » dans la barre de calibration (à côté du ski et des pieds). Assieds-toi les genoux à la même hauteur, appuie sur « Égaliser », ne bouge pas 2 secondes. La correction suit maintenant la pliure de la cuisse par rapport au bassin : rien debout ni jambes tendues, même allongée sur le côté. Il remplace le plugin « Égaliser les genoux » : retire-le de la page Plugins (allongée sur le côté, il faisait rentrer une jambe dans l’autre d’un côté et les écartait de l’autre).',
+      'Réinitialisation de l’orientation allongée (tapotements dans le lit ou bouton) : elle prend la direction vers laquelle le corps fait face, juste aussi sur le dos et sur le côté. Avant, sur le côté, elle tournait le corps par rapport au casque et la refaire allongée ne le remettait pas droit.',
+      'Bras : les mains sont aux vraies positions des manettes (SteamVR) et les coudes se plient naturellement entre l’épaule et la main. Les épaules suivent aussi le torse. Le réglage « Forcer les bras depuis le casque » est maintenant éteint par défaut.',
+      'Vue 3D : elle reste de face à ton corps, le corps ne reste plus de travers.',
+      'Proportions automatiques : chaque longueur trouvée reste à moins de 20 % des proportions humaines moyennes pour ta taille, donc plus de résultat absurde (jambes trop courtes, dos trop long…) après un enregistrement raté.',
+    ],
+  },
   {
     version: '0.9.4',
     changes: [

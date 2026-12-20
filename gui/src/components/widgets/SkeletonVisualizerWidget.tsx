@@ -77,6 +77,7 @@ function initializePreview(
   scene.add(grid);
 
   const skeletonGroup = new Group();
+  let viewYaw: number | null = null; // SlimeVR Mod : voir followBody
   let skeletonHelper = new BasedSkeletonHelper(skeleton[0]);
   skeletonHelper.resolution.copy(resolution);
   skeletonGroup.add(skeletonHelper);
@@ -116,7 +117,32 @@ function initializePreview(
     );
     const yawReset = new Quaternion(vec.x, vec.y, vec.z, quat.w).normalize();
 
-    skeletonGroup.rotation.setFromQuaternion(yawReset);
+    if (viewYaw === null) skeletonGroup.rotation.setFromQuaternion(yawReset);
+  };
+
+  // SlimeVR Mod : la vue reste de face au corps (avant, elle prenait le sens
+  // du casque seulement quand le squelette était reconstruit, et le corps
+  // restait de travers). Sens du bassin, ou de son dessus s'il fait face au
+  // plafond ou au sol (allongé), lissé.
+  const followBody = (bones: Map<BodyPart, BoneT>) => {
+    const bone = bones.get(BodyPart.HIP) ?? bones.get(BodyPart.UPPER_CHEST);
+    if (!bone?.rotationG) return;
+    const q = QuaternionFromQuatT(bone.rotationG).normalize();
+    const f = new Vector3(0, 0, -1).applyQuaternion(q);
+    const u = new Vector3(0, 1, 0).applyQuaternion(q);
+    const x = f.x - u.x * f.y;
+    const z = f.z - u.z * f.y;
+    if (x * x + z * z < 1e-4) return;
+    const target = Math.atan2(-x, -z);
+    if (viewYaw === null) viewYaw = target;
+    else {
+      const diff = Math.atan2(
+        Math.sin(target - viewYaw),
+        Math.cos(target - viewYaw)
+      );
+      viewYaw += diff * 0.1;
+    }
+    skeletonGroup.rotation.set(0, -viewYaw, 0);
   };
 
   const computeUserHeight = (bones: Map<BodyPart, BoneT>) => {
@@ -219,6 +245,8 @@ function initializePreview(
           v.onHeightChange(v, heightOffset);
         });
       }
+
+      followBody(bones);
 
       const newSkeletinOffset = computeSkeletonOffset(bones);
       if (newSkeletinOffset != skeletonOffset) {

@@ -58,6 +58,10 @@ private const val PELVIS_LEANING_FULL = 0.91f // cos 25 deg: tilted less, fully 
 private const val SITTING_BACK_STRAIGHTEN = 0.6f
 private const val SITTING_SLOUCH_MAX = 0.35f // rad (~20 deg): more than twice this is a real lean
 
+// SlimeVR Mod: where a bent elbow points (chest frame), arms from the controllers
+private const val ELBOW_OUTWARD = 0.5f
+private const val ELBOW_BACKWARD = 0.5f
+
 // SlimeVR Mod: shin estimate without shin trackers
 private const val SHIN_LIFT_MARGIN = 0.2f // knee higher than shin + 20%: foot lifted
 private const val SHIN_FLAT_MIN = 0.7f // foot tilted more than ~45 deg: follow the foot
@@ -611,6 +615,15 @@ class HumanSkeleton(
 			// TODO re-enable toggling correctConstraints once
 			// https://github.com/SlimeVR/SlimeVR-Server/issues/1297 is solved
 			headBone.updateWithConstraints(false)
+		}
+		// SlimeVR Mod: arms from the controllers bend at the elbow
+		if (modCorrections && !pauseTracking) {
+			if (isTrackingLeftArmFromController && leftUpperArmTracker == null && leftLowerArmTracker == null) {
+				bendArmFromController(leftUpperArmBone, leftLowerArmBone, leftElbowTrackerBone, leftHandTrackerBone, -1f)
+			}
+			if (isTrackingRightArmFromController && rightUpperArmTracker == null && rightLowerArmTracker == null) {
+				bendArmFromController(rightUpperArmBone, rightLowerArmBone, rightElbowTrackerBone, rightHandTrackerBone, 1f)
+			}
 		}
 		updateComputedTrackers()
 
@@ -1390,6 +1403,11 @@ class HumanSkeleton(
 		lowerArmTracker: Tracker?,
 		handTracker: Tracker?,
 	) {
+		// SlimeVR Mod: the shoulders follow the chest with the controllers too
+		// (they stayed facing one way, see bendArmFromController)
+		upperShoulderBone.setRotation(upperChestBone.getLocalRotation())
+		shoulderBone.setRotation(shoulderTracker?.getRotation() ?: upperChestBone.getLocalRotation())
+
 		if (isTrackingFromController) { // From controller
 			// Set hand rotation and position from tracker
 			handTracker?.let {
@@ -1408,11 +1426,7 @@ class HumanSkeleton(
 			// Set elbow tracker rotation
 			elbowTrackerBone.setRotation(armRot)
 		} else { // From HMD
-			// Get shoulder rotation
 			var armRot = shoulderTracker?.getRotation() ?: upperChestBone.getLocalRotation()
-			// Set shoulder rotation
-			upperShoulderBone.setRotation(upperChestBone.getLocalRotation())
-			shoulderBone.setRotation(armRot)
 
 			if (upperArmTracker != null || lowerArmTracker != null) {
 				// Get upper arm rotation
@@ -1439,6 +1453,65 @@ class HumanSkeleton(
 			handBone.setRotation(armRot)
 			handTrackerBone.setRotation(armRot)
 		}
+	}
+
+	/**
+	 * SlimeVR Mod: an arm tracked from its controller without arm trackers hung
+	 * straight from the controller and from the shoulder, in two pieces. Here
+	 * the elbow is placed between the shoulder and the wrist (2-bone IK),
+	 * pointing down, back and a bit outward like a relaxed arm.
+	 * [side] is -1 for the left arm, 1 for the right one.
+	 */
+	private fun bendArmFromController(
+		upperArmBone: Bone,
+		lowerArmBone: Bone,
+		elbowTrackerBone: Bone,
+		handTrackerBone: Bone,
+		side: Float,
+	) {
+		val shoulder = upperArmBone.getPosition()
+		val wrist = lowerArmBone.getPosition() // the lower arm goes from the wrist up to the elbow here
+		val upperLen = upperArmBone.length
+		val lowerLen = lowerArmBone.length
+		val toWrist = wrist - shoulder
+		val dist = toWrist.len()
+		if (dist < 1e-4f || upperLen < 1e-4f || lowerLen < 1e-4f) return
+		val dir = toWrist / dist
+
+		// Law of cosines, reach clamped so a too far controller gives a straight arm
+		val reach = dist.coerceIn(abs(upperLen - lowerLen) + 1e-3f, upperLen + lowerLen - 1e-3f)
+		val cosShoulder = ((upperLen * upperLen + reach * reach - lowerLen * lowerLen) / (2f * upperLen * reach)).coerceIn(-1f, 1f)
+		val sinShoulder = sqrt(1f - cosShoulder * cosShoulder)
+
+		val chestRot = upperChestBone.getGlobalRotation()
+		val hint = chestRot.sandwich(Vector3(side * ELBOW_OUTWARD, -1f, ELBOW_BACKWARD))
+		val pole = hint - dir * (hint dot dir)
+		if (pole.lenSq() < 1e-6f) return // elbow direction undefined this frame, keep the last one
+		val upperDir = dir * cosShoulder + pole.unit() * sinShoulder
+		val elbow = shoulder + upperDir * upperLen
+		val toElbow = elbow - wrist
+		if (toElbow.lenSq() < 1e-8f) return
+
+		pointBone(upperArmBone, upperDir, chestRot * upperArmBone.rotationOffset)
+		pointBone(lowerArmBone, toElbow.unit(), handTrackerBone.getGlobalRotation() * lowerArmBone.rotationOffset)
+		upperArmBone.update()
+		elbowTrackerBone.setRotation(upperArmBone.getGlobalRotation() * upperArmBone.rotationOffset.inv())
+		handTrackerBone.update()
+	}
+
+	/**
+	 * SlimeVR Mod: turns [bone] (global rotation, no offset added) to point along
+	 * [dir], by the smallest turn from [from] (keeps its twist), or from the
+	 * bone's current rotation when [from] points the opposite way.
+	 */
+	private fun pointBone(bone: Bone, dir: Vector3, from: Quaternion) {
+		val fromDir = from.sandwich(NEG_Y)
+		val rot = if ((fromDir dot dir) > -0.9f) {
+			fromTo(fromDir, dir) * from
+		} else {
+			fromTo((bone.getTailPosition() - bone.getPosition()).unit(), dir) * bone.getGlobalRotation()
+		}
+		if (isFinite(rot)) bone.setRotationRaw(rot)
 	}
 
 	/**

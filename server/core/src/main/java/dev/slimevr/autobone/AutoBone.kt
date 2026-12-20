@@ -24,6 +24,9 @@ import java.util.function.Consumer
 import java.util.function.Function
 import kotlin.math.*
 
+// SlimeVR Mod: how far from the average human length a result can be (20%)
+private const val HUMAN_PROPORTION_MARGIN = 0.2f
+
 class AutoBone(private val server: VRServer) {
 	// This is filled by loadConfigValues()
 	val offsets = EnumMap<SkeletonConfigOffsets, Float>(
@@ -278,6 +281,7 @@ class AutoBone(private val server: VRServer) {
 		for (entry in offsets.entries) {
 			entry.setValue(entry.value * estimatedHeight)
 		}
+		limitToHumanProportions()
 
 		LogManager
 			.info(
@@ -510,6 +514,25 @@ class AutoBone(private val server: VRServer) {
 			if (onlyAdjustedHeight && !adjustOffsets.contains(offset)) continue
 			humanPoseManager.setOffset(offset, humanPoseManager.getOffset(offset) * scale)
 		}
+	}
+
+	/**
+	 * SlimeVR Mod: a recording with drift, a tracker that slipped or too little
+	 * movement can give odd lengths (very short legs, very long back...). Each
+	 * adjusted length is kept within [HUMAN_PROPORTION_MARGIN] of the average
+	 * human length for this height, then the height lengths are scaled back
+	 * to the same total height.
+	 * shortcut: that last scaling can push a length a little past the margin, fine for a safety net.
+	 */
+	private fun limitToHumanProportions() {
+		val height = sumHeightOffsets()
+		if (height <= 0f) return
+		for (limiter in BodyProportionError.proportionLimits) {
+			val value = offsets[limiter.skeletonConfigOffset] ?: continue
+			val expected = if (limiter.scaleByHeight) limiter.targetRatio * height else limiter.targetRatio
+			offsets[limiter.skeletonConfigOffset] = value.coerceIn(expected * (1f - HUMAN_PROPORTION_MARGIN), expected * (1f + HUMAN_PROPORTION_MARGIN))
+		}
+		scaleOffsets(targetHeight = height, onlyHeightOffsets = true)
 	}
 
 	private fun scaleOffsets(offsets: EnumMap<SkeletonConfigOffsets, Float> = this.offsets, targetHeight: Float = adjustedHeightNormalized, onlyHeightOffsets: Boolean = false) {

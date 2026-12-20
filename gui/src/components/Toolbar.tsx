@@ -12,7 +12,9 @@ import { Tooltip } from './commons/Tooltip';
 import { useAtomValue } from 'jotai';
 import { assignedTrackersAtom } from '@/store/app-store';
 import { useBreakpoint } from '@/hooks/breakpoint';
-import { ReactNode, useMemo } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
+import { SittingIcon } from './commons/icon/SittingIcon';
+import { KneesModal } from './home/KneesModal';
 import { ResetButtonIcon } from './home/ResetButton';
 
 const MAINBUTTON_CLASSES = ({ disabled }: { disabled: boolean }) =>
@@ -147,6 +149,28 @@ function BasicResetButton({
   );
 }
 
+// SlimeVR Mod : bouton « Genoux » (genoux à la même hauteur assise, voir knees.ts)
+function KneesButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={MAINBUTTON_CLASSES({ disabled: false })}
+        onClick={() => setOpen(true)}
+      >
+        <SittingIcon size={20} />
+        <div className="hidden md:block leading-tight">
+          <Typography variant="section-title" textAlign="text-center">
+            Genoux
+          </Typography>
+        </div>
+      </button>
+      <KneesModal isOpen={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
 export function Toolbar() {
   const assignedTrackers = useAtomValue(assignedTrackersAtom);
 
@@ -195,7 +219,7 @@ export function Toolbar() {
           </div>
           <div
             className="flex-col flex gap-1 min-w-0"
-            style={{ flex: `${2 + visibleGroups} 1 0` }}
+            style={{ flex: `${3 + visibleGroups} 1 0` }}
           >
             <Typography
               variant="section-title"
@@ -205,7 +229,7 @@ export function Toolbar() {
             <div
               className="gap-2 md:h-[72px] h-[62px] w-full md:grid flex"
               style={{
-                gridTemplateColumns: `repeat(calc(2 + ${visibleGroups}), 1fr)`,
+                gridTemplateColumns: `repeat(calc(3 + ${visibleGroups}), 1fr)`,
               }}
             >
               <BasicResetButton
@@ -225,6 +249,7 @@ export function Toolbar() {
                   customName="toolbar-mounting_calibration-fingers"
                 />
               )}
+              <KneesButton />
             </div>
           </div>
         </div>
