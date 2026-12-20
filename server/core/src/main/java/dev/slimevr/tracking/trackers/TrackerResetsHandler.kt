@@ -88,6 +88,13 @@ class TrackerResetsHandler(val tracker: Tracker) {
 		private set
 
 	/**
+	 * SlimeVR Mod: bend added to a thigh in its own frame so both thighs bend the
+	 * same in the ski pose (set by HumanSkeleton.levelThighs at the mounting
+	 * reset, kept by full resets).
+	 */
+	var thighLevelFix = Quaternion.IDENTITY
+
+	/**
 	 * Yaw fix is set by yaw reset. This sets the current y rotation to match the
 	 * provided reference, correlating the tracker to the provided frame of reference.
 	 * This is a local offset in rotation and does not affect the axes of rotation.
@@ -217,6 +224,7 @@ class TrackerResetsHandler(val tracker: Tracker) {
 		// More attitude axes alignment specifically for the t-pose configuration, this
 		//  probably shouldn't be a separate variable from attachmentFix?
 		rot *= tposeDownFix
+		rot *= thighLevelFix
 		// More heading correction
 		rot = yawFix * rot
 		rot = constraintFix * rot

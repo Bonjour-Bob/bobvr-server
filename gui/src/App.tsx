@@ -35,7 +35,6 @@ import { MountingChoose } from './components/onboarding/pages/mounting/MountingC
 import { VersionUpdateModal } from './components/VersionUpdateModal';
 import { ModUpdateAlert } from './components/ModUpdateAlert';
 import { ModDefaults } from './components/ModDefaults';
-import { startKneeLeveling } from './knees';
 import { PluginsLauncher, PluginsPage } from './components/plugins/Plugins';
 import semver from 'semver';
 import { useBreakpoint } from './hooks/breakpoint';
@@ -230,8 +229,6 @@ export default function App() {
     const timer = setTimeout(() => setSplashDone(true), 2000);
     return () => clearTimeout(timer);
   }, []);
-  // SlimeVR Mod : correction « Égaliser les genoux », active même fenêtre fermée
-  useEffect(startKneeLeveling, []);
   const electron = provideElectron();
 
   useEffect(() => {

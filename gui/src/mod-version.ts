@@ -14,7 +14,7 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
   {
     version: '0.9.4.1',
     changes: [
-      'Genoux à la même hauteur : nouveau bouton « Genoux » dans la barre de calibration (à côté du ski et des pieds). Assieds-toi les genoux à la même hauteur, appuie sur « Égaliser », ne bouge pas 2 secondes. La correction suit maintenant la pliure de la cuisse par rapport au bassin : rien debout ni jambes tendues, même allongée sur le côté. Il remplace le plugin « Égaliser les genoux » : retire-le de la page Plugins (allongée sur le côté, il faisait rentrer une jambe dans l’autre d’un côté et les écartait de l’autre).',
+      'Genoux à la même hauteur, sans bouton : pendant la calibration en pose de ski, les deux cuisses sont pliées pareil, donc BOBvr mesure l’écart entre elles et l’enlève (moitié sur chaque cuisse, dans le sens de la cuisse). Ça tient debout, assise et allongée, et c’est gardé jusqu’à la prochaine pose de ski. Retire le plugin « Égaliser les genoux » de la page Plugins : allongée sur le côté, il faisait rentrer une jambe dans l’autre d’un côté et les écartait de l’autre.',
       'Réinitialisation de l’orientation allongée (tapotements dans le lit ou bouton) : elle prend la direction vers laquelle le corps fait face, juste aussi sur le dos et sur le côté. Avant, sur le côté, elle tournait le corps par rapport au casque et la refaire allongée ne le remettait pas droit.',
       'Bras : les mains sont aux vraies positions des manettes (SteamVR) et les coudes se plient naturellement entre l’épaule et la main. Les épaules suivent aussi le torse. Le réglage « Forcer les bras depuis le casque » est maintenant éteint par défaut.',
       'Vue 3D : elle reste de face à ton corps, le corps ne reste plus de travers.',
