@@ -62,6 +62,7 @@ private const val SITTING_SLOUCH_MAX = 0.35f // rad (~20 deg): more than twice t
 // SlimeVR Mod: thighs leveled in the ski pose (see levelThighs)
 private const val SKI_THIGH_BEND_MIN = 0.26f // rad (~15 deg): less, the legs weren't bent
 private const val SKI_THIGH_GAP_MAX = 0.44f // rad (~25 deg): more isn't a posture gap
+private const val STANDING_MAX_TILT_COS = 0.707f // cos 45 deg, see isStandingUp
 
 // SlimeVR Mod: where a bent elbow points (chest frame), arms from the controllers
 private const val ELBOW_OUTWARD = 0.5f
@@ -616,6 +617,7 @@ class HumanSkeleton(
 
 		updateTransforms()
 		updateBones()
+		if (modCorrections && humanPoseManager.server != null) logSitting()
 		if (enforceConstraints) {
 			// TODO re-enable toggling correctConstraints once
 			// https://github.com/SlimeVR/SlimeVR-Server/issues/1297 is solved
@@ -2068,14 +2070,27 @@ class HumanSkeleton(
 			}
 			referenceRotation = it.getRotation()
 		}
+		// SlimeVR Mod: sitting or lying, the legs don't face where the head faces
+		// (knees apart, one leg bent...). Aligning each tracker on the headset
+		// turned the legs into each other. There, only the torso is aligned on
+		// the headset and every other tracker turns by the same amount.
+		val torso = hipTracker ?: waistTracker ?: chestTracker ?: upperChestTracker
+		val keepPose = modCorrections && torso != null && !isStandingUp()
+		val torsoTurn = torso?.let {
+			it.resetsHandler.getHeadingQuaternion(referenceRotation) / it.resetsHandler.getHeadingQuaternion(it.getRotation())
+		}
 		for (tracker in trackersToReset) {
 			// Only reset if tracker allowReset
 			if (tracker != null && tracker.allowReset && (bodyParts.isEmpty() || bodyParts.contains(tracker.trackerPosition?.bodyPart))) {
-				tracker.resetsHandler.resetYaw(referenceRotation)
+				if (keepPose && torsoTurn != null && tracker !== torso) {
+					tracker.resetsHandler.resetYaw(torsoTurn * tracker.resetsHandler.getHeadingQuaternion(tracker.getRotation()))
+				} else {
+					tracker.resetsHandler.resetYaw(referenceRotation)
+				}
 			}
 		}
 		legTweaks.resetBuffer()
-		LogManager.info("[HumanSkeleton] Reset: yaw ($resetSourceName)")
+		LogManager.info("[HumanSkeleton] Reset: yaw ($resetSourceName)${if (keepPose) ", pose kept (not standing)" else ""}")
 	}
 
 	/**
@@ -2171,6 +2186,34 @@ class HumanSkeleton(
 		right.resetsHandler.thighLevelFix = Quaternion.rotationAroundXAxis(half)
 		LogManager.info("[HumanSkeleton] Thighs leveled, gap ${Math.toDegrees((bendLeft - bendRight).toDouble())} deg (left - right)")
 	}
+
+	/** SlimeVR Mod: torso and thighs (when tracked) less than 45 deg from straight down. */
+	private fun isStandingUp(): Boolean = listOfNotNull(hipTracker ?: waistTracker ?: chestTracker ?: upperChestTracker, leftUpperLegTracker, rightUpperLegTracker)
+		.all { -it.getRotation().sandwich(NEG_Y).y > STANDING_MAX_TILT_COS }
+
+	/**
+	 * SlimeVR Mod: while sitting (thighs bent more than 60 deg), every 20 s the
+	 * log gets the thigh bends, the hip roll and the knee height gap, to see
+	 * where uneven knees come from.
+	 */
+	private fun logSitting() {
+		val left = leftUpperLegTracker ?: return
+		val right = rightUpperLegTracker ?: return
+		val now = System.currentTimeMillis()
+		if (now - lastSittingLog < 20_000L) return
+		val bendLeft = acos((-left.getRotation().sandwich(NEG_Y).y).coerceIn(-1f, 1f))
+		val bendRight = acos((-right.getRotation().sandwich(NEG_Y).y).coerceIn(-1f, 1f))
+		if (min(bendLeft, bendRight) < 1.05f) return
+		lastSittingLog = now
+		val hipSide = hipBone.getGlobalRotation().sandwich(Vector3.POS_X)
+		val deg = { r: Float -> "%.1f".format(Math.toDegrees(r.toDouble())) }
+		LogManager.info(
+			"[HumanSkeleton] Sitting: thighs left ${deg(bendLeft)} right ${deg(bendRight)} deg (raw left ${deg(thighBend(left))} right ${deg(thighBend(right))})" +
+				", hip roll ${deg(kotlin.math.asin(hipSide.y.coerceIn(-1f, 1f)))} deg" +
+				", knee height left - right ${"%.1f".format((leftUpperLegBone.getTailPosition().y - rightUpperLegBone.getTailPosition().y) * 100f)} cm",
+		)
+	}
+	private var lastSittingLog = 0L
 
 	/** SlimeVR Mod: angle (rad) between a thigh and straight down, without its level fix. */
 	private fun thighBend(thigh: Tracker): Float {

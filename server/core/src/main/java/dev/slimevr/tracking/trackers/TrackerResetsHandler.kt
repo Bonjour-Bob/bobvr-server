@@ -494,7 +494,7 @@ class TrackerResetsHandler(val tracker: Tracker) {
 	 * lying on the side, so a yaw reset lying down (taps in bed) twisted the
 	 * body against the headset, and resetting again lying down didn't fix it.
 	 */
-	private fun getHeadingQuaternion(rot: Quaternion): Quaternion {
+	fun getHeadingQuaternion(rot: Quaternion): Quaternion {
 		val forward = rot.sandwich(Vector3.NEG_Z)
 		val up = rot.sandwich(Vector3.POS_Y)
 		// Upright: forward. On the back: forward is up, the top points back. On the belly: the top points forward.
