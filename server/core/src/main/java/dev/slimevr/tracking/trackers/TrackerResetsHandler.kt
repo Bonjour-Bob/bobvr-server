@@ -90,7 +90,7 @@ class TrackerResetsHandler(val tracker: Tracker) {
 	/**
 	 * SlimeVR Mod: bend added to a thigh in its own frame so both thighs bend the
 	 * same in the ski pose (set by HumanSkeleton.levelThighs at the mounting
-	 * reset, kept by full resets).
+	 * reset, and again at each full reset after it, see HumanSkeleton.thighPitchGap).
 	 */
 	var thighLevelFix = Quaternion.IDENTITY
 
@@ -483,25 +483,8 @@ class TrackerResetsHandler(val tracker: Tracker) {
 		var rot = gyroFix * sensorRotation
 		rot *= attachmentFix
 		rot = mountRotFix.inv() * (rot * mountRotFix)
-		// SlimeVR Mod: heading that stays right lying down (see getHeadingQuaternion)
-		return getHeadingQuaternion(rot).inv() * getHeadingQuaternion(reference)
-	}
-
-	/**
-	 * SlimeVR Mod: the direction [rot] faces, as a rotation around the vertical.
-	 * When it faces the ceiling or the floor (lying on the back or the belly),
-	 * its top gives the direction instead. The Euler yaw used before is wrong
-	 * lying on the side, so a yaw reset lying down (taps in bed) twisted the
-	 * body against the headset, and resetting again lying down didn't fix it.
-	 */
-	fun getHeadingQuaternion(rot: Quaternion): Quaternion {
-		val forward = rot.sandwich(Vector3.NEG_Z)
-		val up = rot.sandwich(Vector3.POS_Y)
-		// Upright: forward. On the back: forward is up, the top points back. On the belly: the top points forward.
-		val x = forward.x - up.x * forward.y
-		val z = forward.z - up.z * forward.y
-		if (x * x + z * z < 1e-6f) return getYawQuaternion(rot)
-		return EulerAngles(EulerOrder.YZX, 0f, atan2(-x, -z), 0f).toQuaternion().twinNearest(rot)
+		rot = getYawQuaternion(rot)
+		return rot.inv() * reference.project(Vector3.POS_Y).unit()
 	}
 
 	// TODO : isolating yaw for yaw reset bad.

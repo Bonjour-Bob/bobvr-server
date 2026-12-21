@@ -126,6 +126,26 @@ function getBoneList(object: Object3D): Bone[] {
   return boneList;
 }
 
+// SlimeVR Mod : le coude est le bout du bras. Avec les bras depuis les
+// manettes, BOBvr envoie l'avant-bras du poignet vers le coude, et la vue
+// traçait un trait droit de l'épaule au poignet, sans coude.
+const UPPER_ARM_OF: Partial<Record<BodyPart, BodyPart>> = {
+  [BodyPart.LEFT_LOWER_ARM]: BodyPart.LEFT_UPPER_ARM,
+  [BodyPart.RIGHT_LOWER_ARM]: BodyPart.RIGHT_UPPER_ARM,
+};
+function headPosition(bones: Map<BodyPart, BoneT>, bone: BoneT): Vector3 {
+  const upperPart = UPPER_ARM_OF[bone.bodyPart];
+  const upper = upperPart === undefined ? undefined : bones.get(upperPart);
+  if (upper?.headPositionG && upper.rotationG) {
+    return Vector3FromVec3fT(upper.headPositionG).add(
+      new Vector3(0, -upper.boneLength, 0).applyQuaternion(
+        QuaternionFromQuatT(upper.rotationG).normalize()
+      )
+    );
+  }
+  return Vector3FromVec3fT(bone.headPositionG);
+}
+
 export class BoneKind extends Bone {
   boneT: BoneT;
   tail: boolean;
@@ -152,12 +172,10 @@ export class BoneKind extends Bone {
     }
 
     if (!this.tail) {
-      const localPosition = Vector3FromVec3fT(this.boneT.headPositionG).sub(
-        Vector3FromVec3fT(
-          parentBone === undefined
-            ? new Vector3(0, 0, 0)
-            : Vector3FromVec3fT(parentBone.headPositionG)
-        )
+      const localPosition = headPosition(bones, this.boneT).sub(
+        parentBone === undefined
+          ? new Vector3(0, 0, 0)
+          : headPosition(bones, parentBone)
       );
       this.position.copy(localPosition);
       return;

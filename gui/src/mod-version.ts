@@ -15,7 +15,10 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
     version: '0.9.4.1',
     changes: [
       'Genoux à la même hauteur, sans bouton : pendant la calibration en pose de ski, les deux cuisses sont pliées pareil, donc BOBvr mesure l’écart entre elles et l’enlève (moitié sur chaque cuisse, dans le sens de la cuisse). Ça tient debout, assise et allongée, et c’est gardé jusqu’à la prochaine pose de ski. Retire le plugin « Égaliser les genoux » de la page Plugins : allongée sur le côté, il faisait rentrer une jambe dans l’autre d’un côté et les écartait de l’autre.',
-      'Réinitialisation de l’orientation (double tape ou bouton) assise ou allongée : seul le bassin est remis face au casque, et tous les autres capteurs tournent d’autant. Les jambes gardent leur position (genoux écartés, une jambe pliée…) au lieu d’être toutes tournées vers le casque, ce qui les faisait se traverser. Debout, rien ne change. Elle prend aussi la direction vers laquelle le corps fait face, juste aussi sur le dos et sur le côté.',
+      'Double tape et réinitialisation de l’orientation : remises exactement comme avant la 0.9.4.1.',
+      'Genoux : après une pose de ski, chaque nouvelle réinitialisation complète garde l’écart des cuisses que la pose de ski a réglé. Avant, se recalibrer debout avec un genou un peu plié refaisait un genou plus haut que l’autre.',
+      'Se relever d’une chaise ou d’un accroupi : les pieds restaient bloqués à la hauteur où ils étaient assis (souvent trop haut) et les jambes restaient pliées. Un pied bloqué se libère maintenant dès qu’il s’écarte de 6 cm en hauteur de sa vraie place.',
+      'Vue 3D (petit personnage) : le coude est dessiné, entre l’épaule et la main, avec les longueurs de bras de tes proportions.',
       'Assise, toutes les 20 secondes, BOBvr note dans son journal la pliure des deux cuisses, l’inclinaison du bassin et l’écart de hauteur des genoux, pour trouver d’où vient l’écart des genoux.',
       'Bras : les mains sont aux vraies positions des manettes (SteamVR) et les coudes se plient naturellement entre l’épaule et la main. Les épaules suivent aussi le torse. Le réglage « Forcer les bras depuis le casque » est maintenant éteint par défaut.',
       'Vue 3D : elle reste de face à ton corps, le corps ne reste plus de travers.',

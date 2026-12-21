@@ -108,6 +108,10 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 
 		// Safety: a foot slid slowly on the floor still follows the tracker
 		private const val IMU_LOCK_MAX_DRIFT = 0.3f // m, sideways from the lock
+		// Up or down from the lock: getting up from a chair or a squat the feet
+		// don't move, so the lock held them where they were while seated (often
+		// too high) and the legs stayed bent standing
+		private const val IMU_LOCK_MAX_HEIGHT = 0.06f // m
 		private const val IMU_RELOCK_MAX_OFFSET = 0.1f // m, back near the tracker first
 		private const val IMU_LOCK_KNEE_WEIGHT = 0.8f // knee follows the locked foot
 
@@ -711,9 +715,11 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 			state.pushTime >= IMU_UNLOCK_PUSH_TIME ||
 			(state.locked && (slid || tiltBetween(state.lockRotation, rotation) > IMU_UNLOCK_TILT))
 		val drift = state.lockPosition - position
-		val drifted = drift.x * drift.x + drift.z * drift.z > IMU_LOCK_MAX_DRIFT * IMU_LOCK_MAX_DRIFT
+		val drifted = drift.x * drift.x + drift.z * drift.z > IMU_LOCK_MAX_DRIFT * IMU_LOCK_MAX_DRIFT ||
+			abs(drift.y) > IMU_LOCK_MAX_HEIGHT
 		val nearTracker = state.offset.x * state.offset.x + state.offset.z * state.offset.z <
-			IMU_RELOCK_MAX_OFFSET * IMU_RELOCK_MAX_OFFSET
+			IMU_RELOCK_MAX_OFFSET * IMU_RELOCK_MAX_OFFSET &&
+			abs(state.offset.y) < IMU_LOCK_MAX_HEIGHT / 2f
 
 		if (state.locked && (moving || drifted)) {
 			state.locked = false
