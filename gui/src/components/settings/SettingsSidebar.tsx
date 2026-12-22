@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 import { NavLink, useLocation, useMatch } from 'react-router-dom';
 import { Typography } from '@/components/commons/Typography';
 import { useVRCConfig } from '@/hooks/vrc-config';
+import { useAtom } from 'jotai';
+import { SettingsSearch, advancedSettingsAtom } from './SettingsSearch';
 
 export function SettingsLink({
   to,
@@ -41,10 +43,13 @@ export function SettingsLink({
 
 export function SettingsSidebar() {
   const { state: vrcConfigState } = useVRCConfig();
+  // SlimeVR Mod : sans les réglages avancés, seulement l'essentiel
+  const [advanced, setAdvanced] = useAtom(advancedSettingsAtom);
 
   return (
     <div className="flex flex-col px-5 py-5 gap-3 overflow-y-auto bg-background-70 rounded-lg h-full">
       <Typography variant="main-title" id="settings-sidebar-title" />
+      <SettingsSearch />
       <div className="flex flex-col gap-3">
         <Typography variant="section-title" id="settings-sidebar-general" />
         <div className="flex flex-col gap-2">
@@ -59,21 +64,25 @@ export function SettingsSidebar() {
             scrollTo="stayaligned"
             id="settings-sidebar-stay_aligned"
           />
-          <SettingsLink
-            to="/settings/trackers"
-            scrollTo="mechanics"
-            id="settings-sidebar-tracker_mechanics"
-          />
-          <SettingsLink
-            to="/settings/trackers"
-            scrollTo="fksettings"
-            id="settings-sidebar-fk_settings"
-          />
-          <SettingsLink
-            to="/settings/trackers"
-            scrollTo="gestureControl"
-            id="settings-sidebar-gesture_control"
-          />
+          {advanced && (
+            <>
+              <SettingsLink
+                to="/settings/trackers"
+                scrollTo="mechanics"
+                id="settings-sidebar-tracker_mechanics"
+              />
+              <SettingsLink
+                to="/settings/trackers"
+                scrollTo="fksettings"
+                id="settings-sidebar-fk_settings"
+              />
+              <SettingsLink
+                to="/settings/trackers"
+                scrollTo="gestureControl"
+                id="settings-sidebar-gesture_control"
+              />
+            </>
+          )}
         </div>
       </div>
       <div className="flex flex-col gap-3">
@@ -105,34 +114,43 @@ export function SettingsSidebar() {
             id="settings-sidebar-checklist"
           />
         </div>
-        <div className="flex flex-col gap-3">
-          <Typography variant="section-title">OSC</Typography>
-          <div className="flex flex-col gap-2">
-            <SettingsLink
-              to="/settings/osc/router"
-              scrollTo="router"
-              id="settings-sidebar-osc_router"
-            />
-            <SettingsLink
-              to="/settings/osc/vrchat"
-              scrollTo="vrchat"
-              id="settings-sidebar-osc_trackers"
-            />
-            <SettingsLink
-              to="/settings/osc/vmc"
-              scrollTo="vmc"
-              id="settings-sidebar-osc_vmc"
-            />
+        {advanced && (
+          <div className="flex flex-col gap-3">
+            <Typography variant="section-title">OSC</Typography>
+            <div className="flex flex-col gap-2">
+              <SettingsLink
+                to="/settings/osc/router"
+                scrollTo="router"
+                id="settings-sidebar-osc_router"
+              />
+              <SettingsLink
+                to="/settings/osc/vrchat"
+                scrollTo="vrchat"
+                id="settings-sidebar-osc_trackers"
+              />
+              <SettingsLink
+                to="/settings/osc/vmc"
+                scrollTo="vmc"
+                id="settings-sidebar-osc_vmc"
+              />
+            </div>
           </div>
-        </div>
+        )}
         <div className="flex flex-col gap-3">
           <Typography variant="section-title" id="settings-sidebar-utils" />
           <div className="flex flex-col gap-2">
-            <SettingsLink to="/settings/serial" id="settings-sidebar-serial" />
-            <SettingsLink
-              to="/settings/firmware-tool"
-              id="settings-sidebar-firmware-tool"
-            />
+            {advanced && (
+              <>
+                <SettingsLink
+                  to="/settings/serial"
+                  id="settings-sidebar-serial"
+                />
+                <SettingsLink
+                  to="/settings/firmware-tool"
+                  id="settings-sidebar-firmware-tool"
+                />
+              </>
+            )}
             <SettingsLink to="/onboarding/home" id="navbar-onboarding" />
             {vrcConfigState?.isSupported && (
               <SettingsLink
@@ -140,13 +158,23 @@ export function SettingsSidebar() {
                 id="settings-sidebar-vrc_warnings"
               />
             )}
-            <SettingsLink
-              to="/settings/advanced"
-              id="settings-sidebar-advanced"
-            />
+            {advanced && (
+              <SettingsLink
+                to="/settings/advanced"
+                id="settings-sidebar-advanced"
+              />
+            )}
           </div>
         </div>
       </div>
+      <label className="flex gap-2 items-center mt-auto pl-1 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={advanced}
+          onChange={(e) => setAdvanced(e.target.checked)}
+        />
+        <Typography>Afficher les réglages avancés</Typography>
+      </label>
     </div>
   );
 }

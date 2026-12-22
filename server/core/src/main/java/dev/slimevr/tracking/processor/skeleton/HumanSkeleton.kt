@@ -59,9 +59,6 @@ private const val PELVIS_LEANING_FULL = 0.91f // cos 25 deg: tilted less, fully 
 private const val SITTING_BACK_STRAIGHTEN = 0.6f
 private const val SITTING_SLOUCH_MAX = 0.35f // rad (~20 deg): more than twice this is a real lean
 
-// SlimeVR Mod: thighs leveled in the ski pose (see levelThighs)
-private const val SKI_THIGH_BEND_MIN = 0.26f // rad (~15 deg): less, the legs weren't bent
-private const val SKI_THIGH_GAP_MAX = 0.44f // rad (~25 deg): more isn't a posture gap
 
 // SlimeVR Mod: where a bent elbow points (chest frame), arms from the controllers
 private const val ELBOW_OUTWARD = 0.5f
@@ -2025,9 +2022,6 @@ class HumanSkeleton(
 	fun resetTrackersFull(resetSourceName: String?, bodyParts: List<Int> = ArrayList()) {
 		humanPoseManager.server?.serverGuards?.onFullReset()
 
-		// SlimeVR Mod: the thighs' gap as the last ski pose set it, kept through this reset
-		val thighGap = thighPitchGap()
-
 		var referenceRotation = IDENTITY
 		headTracker?.let {
 			if (bodyParts.isEmpty() || bodyParts.contains(BodyPart.HEAD)) {
@@ -2050,7 +2044,6 @@ class HumanSkeleton(
 		if (!localizer.getEnabled()) {
 			legTweaks.resetFloorLevel()
 		}
-		if (thighGap != null) setThighGap(thighGap)
 		// SlimeVR Mod: standing straight, take the floor for the shin estimate
 		shinFloorCalibrateFrames = 5
 		legTweaks.resetBuffer()
@@ -2120,9 +2113,6 @@ class HumanSkeleton(
 				tracker.resetsHandler.resetMounting(referenceRotation)
 			}
 		}
-		if (bodyParts.isEmpty() || bodyParts.contains(BodyPart.LEFT_UPPER_LEG) || bodyParts.contains(BodyPart.RIGHT_UPPER_LEG)) {
-			levelThighs()
-		}
 		legTweaks.resetBuffer()
 		localizer.reset()
 
@@ -2150,67 +2140,6 @@ class HumanSkeleton(
 	}
 
 	/**
-	 * SlimeVR Mod: in the ski pose both thighs bend the same. One coming out more
-	 * bent (a knee higher when sitting, a leg going into the other lying on the
-	 * side) is from the posture at the full reset or how the tracker sits on the
-	 * leg. Half the gap is taken off the more bent thigh and given to the other,
-	 * in the thigh's own frame, so it holds standing, sitting and lying. Kept by
-	 * full resets, measured again at each ski reset.
-	 */
-	private fun levelThighs() {
-		val left = leftUpperLegTracker ?: return
-		val right = rightUpperLegTracker ?: return
-		if (!modCorrections) {
-			left.resetsHandler.thighLevelFix = IDENTITY
-			right.resetsHandler.thighLevelFix = IDENTITY
-			return
-		}
-		val bendLeft = thighBend(left)
-		val bendRight = thighBend(right)
-		if (min(bendLeft, bendRight) < SKI_THIGH_BEND_MIN || abs(bendLeft - bendRight) > SKI_THIGH_GAP_MAX) {
-			LogManager.info("[HumanSkeleton] Thighs not leveled (legs not bent like skiing)")
-			return
-		}
-		val half = (bendLeft - bendRight) / 2f
-		left.resetsHandler.thighLevelFix = Quaternion.rotationAroundXAxis(-half)
-		right.resetsHandler.thighLevelFix = Quaternion.rotationAroundXAxis(half)
-		thighsLeveled = true
-		LogManager.info("[HumanSkeleton] Thighs leveled, gap ${Math.toDegrees((bendLeft - bendRight).toDouble())} deg (left - right)")
-	}
-
-	/** SlimeVR Mod: a ski pose leveled the thighs this session (see thighPitchGap) */
-	private var thighsLeveled = false
-
-	/**
-	 * SlimeVR Mod: a full reset takes both thighs as straight down, so standing
-	 * with a knee a bit bent made that leg higher sitting, and a full reset
-	 * after the ski pose undid its leveling. Once a ski pose leveled the
-	 * thighs, how much more one is bent forward than the other (rad, left -
-	 * right) is read before the full reset and put back after it: the thighs
-	 * stay level through every calibration. null: nothing to keep.
-	 */
-	private fun thighPitchGap(): Float? {
-		val left = leftUpperLegTracker ?: return null
-		val right = rightUpperLegTracker ?: return null
-		if (!modCorrections || !thighsLeveled) return null
-		val gap = thighPitch(left) - thighPitch(right)
-		return if (abs(gap) < SKI_THIGH_GAP_MAX) gap else 0f // more: not standing, start over level
-	}
-
-	/** SlimeVR Mod: forward bend (rad) of a thigh around its own side axis, + = knee forward */
-	private fun thighPitch(thigh: Tracker): Float {
-		val rot = thigh.getRotation()
-		val down = rot.sandwich(NEG_Y)
-		return atan2((NEG_Y.cross(down)).dot(rot.sandwich(Vector3.POS_X)), -down.y)
-	}
-
-	private fun setThighGap(gap: Float) {
-		leftUpperLegTracker?.resetsHandler?.thighLevelFix = Quaternion.rotationAroundXAxis(gap / 2f)
-		rightUpperLegTracker?.resetsHandler?.thighLevelFix = Quaternion.rotationAroundXAxis(-gap / 2f)
-		LogManager.info("[HumanSkeleton] Thigh gap kept through the full reset: ${Math.toDegrees(gap.toDouble())} deg (left - right)")
-	}
-
-	/**
 	 * SlimeVR Mod: while sitting (thighs bent more than 60 deg), every 20 s the
 	 * log gets the thigh bends, the hip roll and the knee height gap, to see
 	 * where uneven knees come from.
@@ -2227,19 +2156,12 @@ class HumanSkeleton(
 		val hipSide = hipBone.getGlobalRotation().sandwich(Vector3.POS_X)
 		val deg = { r: Float -> "%.1f".format(Math.toDegrees(r.toDouble())) }
 		LogManager.info(
-			"[HumanSkeleton] Sitting: thighs left ${deg(bendLeft)} right ${deg(bendRight)} deg (raw left ${deg(thighBend(left))} right ${deg(thighBend(right))})" +
+			"[HumanSkeleton] Sitting: thighs left ${deg(bendLeft)} right ${deg(bendRight)} deg" +
 				", hip roll ${deg(kotlin.math.asin(hipSide.y.coerceIn(-1f, 1f)))} deg" +
 				", knee height left - right ${"%.1f".format((leftUpperLegBone.getTailPosition().y - rightUpperLegBone.getTailPosition().y) * 100f)} cm",
 		)
 	}
 	private var lastSittingLog = 0L
-
-	/** SlimeVR Mod: angle (rad) between a thigh and straight down, without its level fix. */
-	private fun thighBend(thigh: Tracker): Float {
-		val rot = thigh.resetsHandler.getReferenceAdjustedDriftRotationFrom(thigh.getRawRotation()) *
-			thigh.resetsHandler.thighLevelFix.inv()
-		return acos((-rot.sandwich(NEG_Y).y).coerceIn(-1f, 1f))
-	}
 
 	@VRServerThread
 	fun clearTrackersMounting(resetSourceName: String?) {

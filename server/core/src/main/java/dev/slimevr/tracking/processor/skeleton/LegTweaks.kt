@@ -288,7 +288,11 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		if ((footPlantEnabled || toeSnapEnabled) && !inBed) correctFootRotations()
 
 		// push the feet up if needed (Floor clip)
-		if (floorClipEnabled && !localizerMode && !inBed) correctClipping()
+		// SlimeVR Mod: sitting on a seat, the feet stay above the floor even with
+		// floor clip off (they went through it)
+		val seated = skeleton.modCorrections &&
+			(isSeated(skeleton.leftUpperLegBone, skeleton.leftLowerLegBone) || isSeated(skeleton.rightUpperLegBone, skeleton.rightLowerLegBone))
+		if ((floorClipEnabled || seated) && !localizerMode && !inBed) correctClipping()
 
 		// correct for skating if needed (Skating correction)
 		// SlimeVR Mod: with foot trackers, the lock comes from the trackers

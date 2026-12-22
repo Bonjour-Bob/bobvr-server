@@ -23,3 +23,10 @@
       / 100%;
   }
 }
+
+// SlimeVR Mod : réglage trouvé par la recherche
+.settings-search-hit {
+  outline: 2px solid rgb(var(--accent-background-20));
+  outline-offset: 4px;
+  border-radius: 6px;
+}

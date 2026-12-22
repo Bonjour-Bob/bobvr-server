@@ -14,9 +14,11 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
   {
     version: '0.9.4.1',
     changes: [
-      'Genoux à la même hauteur, sans bouton : pendant la calibration en pose de ski, les deux cuisses sont pliées pareil, donc BOBvr mesure l’écart entre elles et l’enlève (moitié sur chaque cuisse, dans le sens de la cuisse). Ça tient debout, assise et allongée, et c’est gardé jusqu’à la prochaine pose de ski. Retire le plugin « Égaliser les genoux » de la page Plugins : allongée sur le côté, il faisait rentrer une jambe dans l’autre d’un côté et les écartait de l’autre.',
+      'Genoux : la correction des cuisses par la pose de ski est retirée. Tes journaux montrent qu’elle se trompait (ta pose de ski n’est jamais la même) et laissait une jambe plus reculée que l’autre debout. Les cuisses sont de nouveau calibrées comme dans SlimeVR : debout, les deux jambes tendues et le poids sur les deux pieds au moment de la réinitialisation complète.',
+      'Assise sur une chaise, les pieds ne passent plus à travers le sol (même avec « Bloquer au sol » éteint).',
+      'Réglages : une barre de recherche en haut (tape un mot, Entrée amène au réglage et le montre). Les réglages avancés (mécaniques des capteurs, squelette, gestes, OSC, série, outils) sont cachés par défaut : case « Afficher les réglages avancés » en bas, et la recherche les ouvre quand il faut.',
+      'Proportions automatiques : nouveaux mouvements à faire pendant l’enregistrement (s’accroupir bas, se pencher, s’asseoir sur une chaise et se relever), toujours sans bouger les pieds : le calcul se sert des pieds immobiles, marcher le fausserait.',
       'Double tape et réinitialisation de l’orientation : remises exactement comme avant la 0.9.4.1.',
-      'Genoux : après une pose de ski, chaque nouvelle réinitialisation complète garde l’écart des cuisses que la pose de ski a réglé. Avant, se recalibrer debout avec un genou un peu plié refaisait un genou plus haut que l’autre.',
       'Se relever d’une chaise ou d’un accroupi : les pieds restaient bloqués à la hauteur où ils étaient assis (souvent trop haut) et les jambes restaient pliées. Un pied bloqué se libère maintenant dès qu’il s’écarte de 6 cm en hauteur de sa vraie place.',
       'Vue 3D (petit personnage) : le coude est dessiné, entre l’épaule et la main, avec les longueurs de bras de tes proportions.',
       'Assise, toutes les 20 secondes, BOBvr note dans son journal la pliure des deux cuisses, l’inclinaison du bassin et l’écart de hauteur des genoux, pour trouver d’où vient l’écart des genoux.',

@@ -48,6 +48,7 @@ import {
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import { isEqual } from '@react-hookz/deep-equal';
 import { selectAtom } from 'jotai/utils';
+import { advancedSettingsAtom } from '@/components/settings/SettingsSearch';
 import { Dropdown } from '@/components/commons/Dropdown';
 import { ASSIGNMENT_MODES } from '@/components/onboarding/BodyAssignment';
 
@@ -188,6 +189,8 @@ const settingsValueAtom = selectAtom(
 );
 
 export function GeneralSettings() {
+  // SlimeVR Mod : mécaniques, squelette et gestes = réglages avancés
+  const advanced = useAtomValue(advancedSettingsAtom);
   const setSettings = useSetAtom(settingsAtom);
   const settings = useAtomValue(settingsValueAtom);
   const { l10n } = useLocalization();
@@ -667,810 +670,825 @@ export function GeneralSettings() {
           </>
         </SettingsPagePaneLayout>
         <StayAlignedSettings values={getValues()} control={control} />
-        <SettingsPagePaneLayout icon={<WrenchIcon />} id="mechanics">
+        {advanced && (
           <>
-            <Typography variant="main-title">
-              {l10n.getString('settings-general-tracker_mechanics')}
-            </Typography>
-            <Typography variant="section-title">
-              {l10n.getString('settings-general-tracker_mechanics-filtering')}
-            </Typography>
-            <div className="flex flex-col pt-2 pb-4">
-              {l10n
-                .getString(
-                  'settings-general-tracker_mechanics-filtering-description'
-                )
-                .split('\n')
-                .map((line, i) => (
-                  <Typography key={i}>{line}</Typography>
-                ))}
-            </div>
-            <Typography>
-              {l10n.getString(
-                'settings-general-tracker_mechanics-filtering-type'
-              )}
-            </Typography>
-            <div className="flex md:flex-row flex-col gap-3 pt-2">
-              <Radio
-                control={control}
-                name="filtering.type"
-                label={l10n.getString(
-                  'settings-general-tracker_mechanics-filtering-type-none'
-                )}
-                description={l10n.getString(
-                  'settings-general-tracker_mechanics-filtering-type-none-description'
-                )}
-                value={FilteringType.NONE.toString()}
-              />
-              <Radio
-                control={control}
-                name="filtering.type"
-                label={l10n.getString(
-                  'settings-general-tracker_mechanics-filtering-type-smoothing'
-                )}
-                description={l10n.getString(
-                  'settings-general-tracker_mechanics-filtering-type-smoothing-description'
-                )}
-                value={FilteringType.SMOOTHING.toString()}
-              />
-              <Radio
-                control={control}
-                name="filtering.type"
-                label={l10n.getString(
-                  'settings-general-tracker_mechanics-filtering-type-prediction'
-                )}
-                description={l10n.getString(
-                  'settings-general-tracker_mechanics-filtering-type-prediction-description'
-                )}
-                value={FilteringType.PREDICTION.toString()}
-              />
-            </div>
-            <div className="flex gap-5 pt-5 md:flex-row flex-col">
-              <NumberSelector
-                control={control}
-                name="filtering.amount"
-                label={l10n.getString(
-                  'settings-general-tracker_mechanics-filtering-amount'
-                )}
-                valueLabelFormat={(value) => percentageFormat.format(value)}
-                min={0.1}
-                max={1.0}
-                step={0.1}
-              />
-            </div>
-            <div className="flex gap-5 pt-5 md:flex-row flex-col">
-              <NumberSelector
-                control={control}
-                name="resetsSettings.yawResetSmoothTime"
-                label={l10n.getString(
-                  'settings-general-tracker_mechanics-yaw-reset-smooth-time'
-                )}
-                valueLabelFormat={(value) => secondsFormat.format(value)}
-                min={0.0}
-                max={0.5}
-                step={0.05}
-              />
-            </div>
-            <div className="flex flex-col pt-5 pb-3">
-              <Typography variant="section-title">
-                {l10n.getString(
-                  'settings-general-tracker_mechanics-save_mounting_reset'
-                )}
-              </Typography>
-              <Localized
-                id="settings-general-tracker_mechanics-save_mounting_reset-description"
-                elems={{ b: <b /> }}
-              >
-                <Typography />
-              </Localized>
-            </div>
-            <CheckBox
-              variant="toggle"
-              outlined
-              control={control}
-              name="resetsSettings.saveMountingReset"
-              label={l10n.getString(
-                'settings-general-tracker_mechanics-save_mounting_reset-enabled-label'
-              )}
-            />
-            <MagnetometerToggleSetting
-              settingType="general"
-              id="mechanics-magnetometer"
-            />
-            <div className="flex flex-col pt-5 pb-3">
-              <Typography variant="section-title">
-                {l10n.getString(
-                  'settings-general-tracker_mechanics-trackers_over_usb'
-                )}
-              </Typography>
-              <Localized
-                id="settings-general-tracker_mechanics-trackers_over_usb-description"
-                elems={{ b: <b /> }}
-              >
-                <Typography />
-              </Localized>
-            </div>
-            <CheckBox
-              variant="toggle"
-              outlined
-              control={control}
-              name="hidSettings.trackersOverHID"
-              label={l10n.getString(
-                'settings-general-tracker_mechanics-trackers_over_usb-enabled-label'
-              )}
-            />
-          </>
-        </SettingsPagePaneLayout>
-        <SettingsPagePaneLayout icon={<WrenchIcon />} id="fksettings">
-          <>
-            <Typography variant="main-title">
-              {l10n.getString('settings-general-fk_settings')}
-            </Typography>
-            <div className="flex flex-col pt-2 pb-4 gap-2">
-              <Typography variant="section-title">
-                {l10n.getString(
-                  'settings-general-fk_settings-leg_tweak-skating_correction'
-                )}
-              </Typography>
-              <Typography>
-                {l10n.getString(
-                  'settings-general-fk_settings-leg_tweak-skating_correction-description'
-                )}
-              </Typography>
-            </div>
-            <div className="grid sm:grid-cols-1 gap-2 pb-4">
-              <CheckBox
-                variant="toggle"
-                outlined
-                control={control}
-                name="toggles.skatingCorrection"
-                label={l10n.getString(
-                  'settings-general-fk_settings-leg_tweak-skating_correction'
-                )}
-              />
-              <NumberSelector
-                control={control}
-                name="legTweaks.correctionStrength"
-                label={l10n.getString(
-                  'settings-general-fk_settings-leg_tweak-skating_correction-amount'
-                )}
-                valueLabelFormat={(value) => percentageFormat.format(value)}
-                min={0.1}
-                max={1.0}
-                step={0.1}
-              />
-            </div>
-
-            <div className="flex flex-col pt-2 pb-2">
-              <Typography variant="section-title">
-                {l10n.getString('settings-general-fk_settings-leg_fk')}
-              </Typography>
-            </div>
-            <div className="grid sm:grid-cols-1 gap-3 pb-3">
-              <Typography>
-                {l10n.getString(
-                  'settings-general-fk_settings-leg_tweak-floor_clip-description'
-                )}
-              </Typography>
-            </div>
-            <div className="grid sm:grid-cols-1 gap-2 pb-3">
-              <CheckBox
-                variant="toggle"
-                outlined
-                control={control}
-                name="toggles.floorClip"
-                label={l10n.getString(
-                  'settings-general-fk_settings-leg_tweak-floor_clip'
-                )}
-              />
-            </div>
-            <div className="flex flex-col pt-2 pb-3">
-              <Typography>
-                {l10n.getString(
-                  'settings-general-fk_settings-leg_tweak-foot_plant-description'
-                )}
-              </Typography>
-            </div>
-            <div className="grid sm:grid-cols-1 gap-3 pb-3">
-              <CheckBox
-                variant="toggle"
-                outlined
-                control={control}
-                name="toggles.footPlant"
-                label={l10n.getString(
-                  'settings-general-fk_settings-leg_tweak-foot_plant'
-                )}
-              />
-            </div>
-            <div className="flex flex-col pt-2 pb-3">
-              <Typography>
-                {l10n.getString(
-                  'settings-general-fk_settings-leg_tweak-toe_snap-description'
-                )}
-              </Typography>
-            </div>
-            <div className="grid sm:grid-cols-1 gap-3 pb-3">
-              <CheckBox
-                variant="toggle"
-                outlined
-                control={control}
-                name="toggles.toeSnap"
-                label={l10n.getString(
-                  'settings-general-fk_settings-leg_tweak-toe_snap'
-                )}
-              />
-            </div>
-
-            <div className="flex flex-col pt-2 pb-3">
-              <Typography variant="section-title">
-                {l10n.getString('settings-general-fk_settings-arm_fk')}
-              </Typography>
-              <Typography>
-                {l10n.getString(
-                  'settings-general-fk_settings-arm_fk-description'
-                )}
-              </Typography>
-            </div>
-            <div className="grid sm:grid-cols-1 pb-3">
-              <CheckBox
-                variant="toggle"
-                outlined
-                control={control}
-                name="toggles.forceArmsFromHmd"
-                label={l10n.getString(
-                  'settings-general-fk_settings-arm_fk-force_arms'
-                )}
-              />
-            </div>
-
-            <div className="flex flex-col pt-2">
-              <Typography variant="section-title">
-                {l10n.getString('settings-general-fk_settings-reset_settings')}
-              </Typography>
-            </div>
-            <div className="flex flex-col pt-2 pb-3">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="flex flex-col gap-2">
-                  <Typography>
-                    {l10n.getString(
-                      'settings-general-fk_settings-reset_settings-reset_hmd_pitch-description'
-                    )}
-                  </Typography>
-                  <CheckBox
-                    variant="toggle"
-                    outlined
-                    control={control}
-                    name="resetsSettings.resetHmdPitch"
-                    label={l10n.getString(
-                      'settings-general-fk_settings-reset_settings-reset_hmd_pitch'
-                    )}
-                  />
-                </div>
-                <div className="flex flex-col gap-2 justify-end">
-                  <Typography>
-                    {l10n.getString(
-                      'settings-general-fk_settings-leg_fk-reset_mounting_feet-description-v1'
-                    )}
-                  </Typography>
-                  <CheckBox
-                    variant="toggle"
-                    outlined
-                    control={control}
-                    name="resetsSettings.resetMountingFeet"
-                    label={l10n.getString(
-                      'settings-general-fk_settings-leg_fk-reset_mounting_feet-v1'
-                    )}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <Typography>
-                {l10n.getString(
-                  'settings-general-fk_settings-arm_fk-reset_mode-description'
-                )}
-              </Typography>
-              <div className="grid md:grid-cols-2 flex-col gap-3 pt-2 pb-3">
-                <Radio
-                  control={control}
-                  name="resetsSettings.armsMountingResetMode"
-                  label={l10n.getString(
-                    'settings-general-fk_settings-arm_fk-back'
-                  )}
-                  description={l10n.getString(
-                    'settings-general-fk_settings-arm_fk-back-description'
-                  )}
-                  value={'0'}
-                />
-                <Radio
-                  control={control}
-                  name="resetsSettings.armsMountingResetMode"
-                  label={l10n.getString(
-                    'settings-general-fk_settings-arm_fk-forward'
-                  )}
-                  description={l10n.getString(
-                    'settings-general-fk_settings-arm_fk-forward-description'
-                  )}
-                  value={'1'}
-                />
-                <Radio
-                  control={control}
-                  name="resetsSettings.armsMountingResetMode"
-                  label={l10n.getString(
-                    'settings-general-fk_settings-arm_fk-tpose_up'
-                  )}
-                  description={l10n.getString(
-                    'settings-general-fk_settings-arm_fk-tpose_up-description'
-                  )}
-                  value={'2'}
-                />
-                <Radio
-                  control={control}
-                  name="resetsSettings.armsMountingResetMode"
-                  label={l10n.getString(
-                    'settings-general-fk_settings-arm_fk-tpose_down'
-                  )}
-                  description={l10n.getString(
-                    'settings-general-fk_settings-arm_fk-tpose_down-description'
-                  )}
-                  value={'3'}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col pt-2 pb-1">
-              <Typography variant="section-title">
-                {l10n.getString(
-                  'settings-general-fk_settings-enforce_joint_constraints'
-                )}
-              </Typography>
-              <div className="pt-2">
-                <Typography>
-                  {l10n.getString(
-                    'settings-general-fk_settings-enforce_joint_constraints-enforce_constraints-description'
-                  )}
-                </Typography>
-              </div>
-            </div>
-            <div className="grid sm:grid-cols-1 pb-3">
-              <CheckBox
-                variant="toggle"
-                outlined
-                control={control}
-                name="toggles.enforceConstraints"
-                label={l10n.getString(
-                  'settings-general-fk_settings-enforce_joint_constraints-enforce_constraints'
-                )}
-              />
-            </div>
-
-            <div className="flex flex-col pt-2 pb-3">
-              <Typography bold>
-                {l10n.getString('settings-general-fk_settings-ik')}
-              </Typography>
-              <Typography color="secondary">
-                {l10n.getString(
-                  'settings-general-fk_settings-ik-use_position-description'
-                )}
-              </Typography>
-            </div>
-            <div className="grid sm:grid-cols-1 pb-3">
-              <CheckBox
-                variant="toggle"
-                outlined
-                control={control}
-                name="toggles.usePosition"
-                label={l10n.getString(
-                  'settings-general-fk_settings-ik-use_position'
-                )}
-              />
-            </div>
-
-            <div className="flex flex-col pt-2 pb-1">
-              <Typography variant="section-title">
-                {l10n.getString(
-                  'settings-general-fk_settings-velocity_settings'
-                )}
-              </Typography>
-              <div className="pt-2">
-                <Typography>
-                  {l10n.getString(
-                    'settings-general-fk_settings-velocity_settings-description'
-                  )}
-                </Typography>
-              </div>
-            </div>
-            <div className="grid sm:grid-cols-1 pb-3">
-              <CheckBox
-                variant="toggle"
-                outlined
-                control={control}
-                name="velocitySettings.sendDerivedVelocity"
-                label={l10n.getString(
-                  'settings-general-fk_settings-velocity_settings-send_derived_velocity'
-                )}
-              />
-            </div>
-
-            {config?.debug && (
+            <SettingsPagePaneLayout icon={<WrenchIcon />} id="mechanics">
               <>
+                <Typography variant="main-title">
+                  {l10n.getString('settings-general-tracker_mechanics')}
+                </Typography>
+                <Typography variant="section-title">
+                  {l10n.getString(
+                    'settings-general-tracker_mechanics-filtering'
+                  )}
+                </Typography>
+                <div className="flex flex-col pt-2 pb-4">
+                  {l10n
+                    .getString(
+                      'settings-general-tracker_mechanics-filtering-description'
+                    )
+                    .split('\n')
+                    .map((line, i) => (
+                      <Typography key={i}>{line}</Typography>
+                    ))}
+                </div>
+                <Typography>
+                  {l10n.getString(
+                    'settings-general-tracker_mechanics-filtering-type'
+                  )}
+                </Typography>
+                <div className="flex md:flex-row flex-col gap-3 pt-2">
+                  <Radio
+                    control={control}
+                    name="filtering.type"
+                    label={l10n.getString(
+                      'settings-general-tracker_mechanics-filtering-type-none'
+                    )}
+                    description={l10n.getString(
+                      'settings-general-tracker_mechanics-filtering-type-none-description'
+                    )}
+                    value={FilteringType.NONE.toString()}
+                  />
+                  <Radio
+                    control={control}
+                    name="filtering.type"
+                    label={l10n.getString(
+                      'settings-general-tracker_mechanics-filtering-type-smoothing'
+                    )}
+                    description={l10n.getString(
+                      'settings-general-tracker_mechanics-filtering-type-smoothing-description'
+                    )}
+                    value={FilteringType.SMOOTHING.toString()}
+                  />
+                  <Radio
+                    control={control}
+                    name="filtering.type"
+                    label={l10n.getString(
+                      'settings-general-tracker_mechanics-filtering-type-prediction'
+                    )}
+                    description={l10n.getString(
+                      'settings-general-tracker_mechanics-filtering-type-prediction-description'
+                    )}
+                    value={FilteringType.PREDICTION.toString()}
+                  />
+                </div>
+                <div className="flex gap-5 pt-5 md:flex-row flex-col">
+                  <NumberSelector
+                    control={control}
+                    name="filtering.amount"
+                    label={l10n.getString(
+                      'settings-general-tracker_mechanics-filtering-amount'
+                    )}
+                    valueLabelFormat={(value) => percentageFormat.format(value)}
+                    min={0.1}
+                    max={1.0}
+                    step={0.1}
+                  />
+                </div>
+                <div className="flex gap-5 pt-5 md:flex-row flex-col">
+                  <NumberSelector
+                    control={control}
+                    name="resetsSettings.yawResetSmoothTime"
+                    label={l10n.getString(
+                      'settings-general-tracker_mechanics-yaw-reset-smooth-time'
+                    )}
+                    valueLabelFormat={(value) => secondsFormat.format(value)}
+                    min={0.0}
+                    max={0.5}
+                    step={0.05}
+                  />
+                </div>
+                <div className="flex flex-col pt-5 pb-3">
+                  <Typography variant="section-title">
+                    {l10n.getString(
+                      'settings-general-tracker_mechanics-save_mounting_reset'
+                    )}
+                  </Typography>
+                  <Localized
+                    id="settings-general-tracker_mechanics-save_mounting_reset-description"
+                    elems={{ b: <b /> }}
+                  >
+                    <Typography />
+                  </Localized>
+                </div>
+                <CheckBox
+                  variant="toggle"
+                  outlined
+                  control={control}
+                  name="resetsSettings.saveMountingReset"
+                  label={l10n.getString(
+                    'settings-general-tracker_mechanics-save_mounting_reset-enabled-label'
+                  )}
+                />
+                <MagnetometerToggleSetting
+                  settingType="general"
+                  id="mechanics-magnetometer"
+                />
+                <div className="flex flex-col pt-5 pb-3">
+                  <Typography variant="section-title">
+                    {l10n.getString(
+                      'settings-general-tracker_mechanics-trackers_over_usb'
+                    )}
+                  </Typography>
+                  <Localized
+                    id="settings-general-tracker_mechanics-trackers_over_usb-description"
+                    elems={{ b: <b /> }}
+                  >
+                    <Typography />
+                  </Localized>
+                </div>
+                <CheckBox
+                  variant="toggle"
+                  outlined
+                  control={control}
+                  name="hidSettings.trackersOverHID"
+                  label={l10n.getString(
+                    'settings-general-tracker_mechanics-trackers_over_usb-enabled-label'
+                  )}
+                />
+              </>
+            </SettingsPagePaneLayout>
+            <SettingsPagePaneLayout icon={<WrenchIcon />} id="fksettings">
+              <>
+                <Typography variant="main-title">
+                  {l10n.getString('settings-general-fk_settings')}
+                </Typography>
+                <div className="flex flex-col pt-2 pb-4 gap-2">
+                  <Typography variant="section-title">
+                    {l10n.getString(
+                      'settings-general-fk_settings-leg_tweak-skating_correction'
+                    )}
+                  </Typography>
+                  <Typography>
+                    {l10n.getString(
+                      'settings-general-fk_settings-leg_tweak-skating_correction-description'
+                    )}
+                  </Typography>
+                </div>
+                <div className="grid sm:grid-cols-1 gap-2 pb-4">
+                  <CheckBox
+                    variant="toggle"
+                    outlined
+                    control={control}
+                    name="toggles.skatingCorrection"
+                    label={l10n.getString(
+                      'settings-general-fk_settings-leg_tweak-skating_correction'
+                    )}
+                  />
+                  <NumberSelector
+                    control={control}
+                    name="legTweaks.correctionStrength"
+                    label={l10n.getString(
+                      'settings-general-fk_settings-leg_tweak-skating_correction-amount'
+                    )}
+                    valueLabelFormat={(value) => percentageFormat.format(value)}
+                    min={0.1}
+                    max={1.0}
+                    step={0.1}
+                  />
+                </div>
+
+                <div className="flex flex-col pt-2 pb-2">
+                  <Typography variant="section-title">
+                    {l10n.getString('settings-general-fk_settings-leg_fk')}
+                  </Typography>
+                </div>
+                <div className="grid sm:grid-cols-1 gap-3 pb-3">
+                  <Typography>
+                    {l10n.getString(
+                      'settings-general-fk_settings-leg_tweak-floor_clip-description'
+                    )}
+                  </Typography>
+                </div>
+                <div className="grid sm:grid-cols-1 gap-2 pb-3">
+                  <CheckBox
+                    variant="toggle"
+                    outlined
+                    control={control}
+                    name="toggles.floorClip"
+                    label={l10n.getString(
+                      'settings-general-fk_settings-leg_tweak-floor_clip'
+                    )}
+                  />
+                </div>
+                <div className="flex flex-col pt-2 pb-3">
+                  <Typography>
+                    {l10n.getString(
+                      'settings-general-fk_settings-leg_tweak-foot_plant-description'
+                    )}
+                  </Typography>
+                </div>
+                <div className="grid sm:grid-cols-1 gap-3 pb-3">
+                  <CheckBox
+                    variant="toggle"
+                    outlined
+                    control={control}
+                    name="toggles.footPlant"
+                    label={l10n.getString(
+                      'settings-general-fk_settings-leg_tweak-foot_plant'
+                    )}
+                  />
+                </div>
+                <div className="flex flex-col pt-2 pb-3">
+                  <Typography>
+                    {l10n.getString(
+                      'settings-general-fk_settings-leg_tweak-toe_snap-description'
+                    )}
+                  </Typography>
+                </div>
+                <div className="grid sm:grid-cols-1 gap-3 pb-3">
+                  <CheckBox
+                    variant="toggle"
+                    outlined
+                    control={control}
+                    name="toggles.toeSnap"
+                    label={l10n.getString(
+                      'settings-general-fk_settings-leg_tweak-toe_snap'
+                    )}
+                  />
+                </div>
+
+                <div className="flex flex-col pt-2 pb-3">
+                  <Typography variant="section-title">
+                    {l10n.getString('settings-general-fk_settings-arm_fk')}
+                  </Typography>
+                  <Typography>
+                    {l10n.getString(
+                      'settings-general-fk_settings-arm_fk-description'
+                    )}
+                  </Typography>
+                </div>
+                <div className="grid sm:grid-cols-1 pb-3">
+                  <CheckBox
+                    variant="toggle"
+                    outlined
+                    control={control}
+                    name="toggles.forceArmsFromHmd"
+                    label={l10n.getString(
+                      'settings-general-fk_settings-arm_fk-force_arms'
+                    )}
+                  />
+                </div>
+
+                <div className="flex flex-col pt-2">
+                  <Typography variant="section-title">
+                    {l10n.getString(
+                      'settings-general-fk_settings-reset_settings'
+                    )}
+                  </Typography>
+                </div>
+                <div className="flex flex-col pt-2 pb-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="flex flex-col gap-2">
+                      <Typography>
+                        {l10n.getString(
+                          'settings-general-fk_settings-reset_settings-reset_hmd_pitch-description'
+                        )}
+                      </Typography>
+                      <CheckBox
+                        variant="toggle"
+                        outlined
+                        control={control}
+                        name="resetsSettings.resetHmdPitch"
+                        label={l10n.getString(
+                          'settings-general-fk_settings-reset_settings-reset_hmd_pitch'
+                        )}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2 justify-end">
+                      <Typography>
+                        {l10n.getString(
+                          'settings-general-fk_settings-leg_fk-reset_mounting_feet-description-v1'
+                        )}
+                      </Typography>
+                      <CheckBox
+                        variant="toggle"
+                        outlined
+                        control={control}
+                        name="resetsSettings.resetMountingFeet"
+                        label={l10n.getString(
+                          'settings-general-fk_settings-leg_fk-reset_mounting_feet-v1'
+                        )}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <Typography>
+                    {l10n.getString(
+                      'settings-general-fk_settings-arm_fk-reset_mode-description'
+                    )}
+                  </Typography>
+                  <div className="grid md:grid-cols-2 flex-col gap-3 pt-2 pb-3">
+                    <Radio
+                      control={control}
+                      name="resetsSettings.armsMountingResetMode"
+                      label={l10n.getString(
+                        'settings-general-fk_settings-arm_fk-back'
+                      )}
+                      description={l10n.getString(
+                        'settings-general-fk_settings-arm_fk-back-description'
+                      )}
+                      value={'0'}
+                    />
+                    <Radio
+                      control={control}
+                      name="resetsSettings.armsMountingResetMode"
+                      label={l10n.getString(
+                        'settings-general-fk_settings-arm_fk-forward'
+                      )}
+                      description={l10n.getString(
+                        'settings-general-fk_settings-arm_fk-forward-description'
+                      )}
+                      value={'1'}
+                    />
+                    <Radio
+                      control={control}
+                      name="resetsSettings.armsMountingResetMode"
+                      label={l10n.getString(
+                        'settings-general-fk_settings-arm_fk-tpose_up'
+                      )}
+                      description={l10n.getString(
+                        'settings-general-fk_settings-arm_fk-tpose_up-description'
+                      )}
+                      value={'2'}
+                    />
+                    <Radio
+                      control={control}
+                      name="resetsSettings.armsMountingResetMode"
+                      label={l10n.getString(
+                        'settings-general-fk_settings-arm_fk-tpose_down'
+                      )}
+                      description={l10n.getString(
+                        'settings-general-fk_settings-arm_fk-tpose_down-description'
+                      )}
+                      value={'3'}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col pt-2 pb-1">
+                  <Typography variant="section-title">
+                    {l10n.getString(
+                      'settings-general-fk_settings-enforce_joint_constraints'
+                    )}
+                  </Typography>
+                  <div className="pt-2">
+                    <Typography>
+                      {l10n.getString(
+                        'settings-general-fk_settings-enforce_joint_constraints-enforce_constraints-description'
+                      )}
+                    </Typography>
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-1 pb-3">
+                  <CheckBox
+                    variant="toggle"
+                    outlined
+                    control={control}
+                    name="toggles.enforceConstraints"
+                    label={l10n.getString(
+                      'settings-general-fk_settings-enforce_joint_constraints-enforce_constraints'
+                    )}
+                  />
+                </div>
+
+                <div className="flex flex-col pt-2 pb-3">
+                  <Typography bold>
+                    {l10n.getString('settings-general-fk_settings-ik')}
+                  </Typography>
+                  <Typography color="secondary">
+                    {l10n.getString(
+                      'settings-general-fk_settings-ik-use_position-description'
+                    )}
+                  </Typography>
+                </div>
+                <div className="grid sm:grid-cols-1 pb-3">
+                  <CheckBox
+                    variant="toggle"
+                    outlined
+                    control={control}
+                    name="toggles.usePosition"
+                    label={l10n.getString(
+                      'settings-general-fk_settings-ik-use_position'
+                    )}
+                  />
+                </div>
+
+                <div className="flex flex-col pt-2 pb-1">
+                  <Typography variant="section-title">
+                    {l10n.getString(
+                      'settings-general-fk_settings-velocity_settings'
+                    )}
+                  </Typography>
+                  <div className="pt-2">
+                    <Typography>
+                      {l10n.getString(
+                        'settings-general-fk_settings-velocity_settings-description'
+                      )}
+                    </Typography>
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-1 pb-3">
+                  <CheckBox
+                    variant="toggle"
+                    outlined
+                    control={control}
+                    name="velocitySettings.sendDerivedVelocity"
+                    label={l10n.getString(
+                      'settings-general-fk_settings-velocity_settings-send_derived_velocity'
+                    )}
+                  />
+                </div>
+
+                {config?.debug && (
+                  <>
+                    <div className="flex flex-col pt-2 pb-3">
+                      <Typography variant="section-title">
+                        {l10n.getString(
+                          'settings-general-fk_settings-skeleton_settings-toggles'
+                        )}
+                      </Typography>
+                      <Typography>
+                        {l10n.getString(
+                          'settings-general-fk_settings-skeleton_settings-description'
+                        )}
+                      </Typography>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3 pb-3">
+                      <CheckBox
+                        variant="toggle"
+                        outlined
+                        control={control}
+                        name="toggles.extendedSpine"
+                        label={l10n.getString(
+                          'settings-general-fk_settings-skeleton_settings-extended_spine_model'
+                        )}
+                      />
+                      <CheckBox
+                        variant="toggle"
+                        outlined
+                        control={control}
+                        name="toggles.extendedPelvis"
+                        label={l10n.getString(
+                          'settings-general-fk_settings-skeleton_settings-extended_pelvis_model'
+                        )}
+                      />
+                      <CheckBox
+                        variant="toggle"
+                        outlined
+                        control={control}
+                        name="toggles.extendedKnee"
+                        label={l10n.getString(
+                          'settings-general-fk_settings-skeleton_settings-extended_knees_model'
+                        )}
+                      />
+                    </div>
+                    <div className="flex flex-col">
+                      <div className="flex flex-col pt-2 pb-3 gap-2">
+                        <Typography variant="section-title">
+                          {l10n.getString(
+                            'settings-general-fk_settings-skeleton_settings-ratios'
+                          )}
+                        </Typography>
+                        <Typography>
+                          {l10n.getString(
+                            'settings-general-fk_settings-skeleton_settings-ratios-description'
+                          )}
+                        </Typography>
+                      </div>
+                      <div className="grid sm:grid-cols-2 gap-3 pb-3">
+                        <NumberSelector
+                          control={control}
+                          name="ratios.imputeWaistFromChestHip"
+                          label={l10n.getString(
+                            'settings-general-fk_settings-skeleton_settings-impute_waist_from_chest_hip'
+                          )}
+                          valueLabelFormat={(value) =>
+                            percentageFormat.format(value)
+                          }
+                          min={0.0}
+                          max={1.0}
+                          step={0.05}
+                        />
+                        <NumberSelector
+                          control={control}
+                          name="ratios.imputeWaistFromChestLegs"
+                          label={l10n.getString(
+                            'settings-general-fk_settings-skeleton_settings-impute_waist_from_chest_legs'
+                          )}
+                          valueLabelFormat={(value) =>
+                            percentageFormat.format(value)
+                          }
+                          min={0.0}
+                          max={1.0}
+                          step={0.05}
+                        />
+                        <NumberSelector
+                          control={control}
+                          name="ratios.imputeHipFromChestLegs"
+                          label={l10n.getString(
+                            'settings-general-fk_settings-skeleton_settings-impute_hip_from_chest_legs'
+                          )}
+                          valueLabelFormat={(value) =>
+                            percentageFormat.format(value)
+                          }
+                          min={0.0}
+                          max={1.0}
+                          step={0.05}
+                        />
+                        <NumberSelector
+                          control={control}
+                          name="ratios.imputeHipFromWaistLegs"
+                          label={l10n.getString(
+                            'settings-general-fk_settings-skeleton_settings-impute_hip_from_waist_legs'
+                          )}
+                          valueLabelFormat={(value) =>
+                            percentageFormat.format(value)
+                          }
+                          min={0.0}
+                          max={1.0}
+                          step={0.05}
+                        />
+                        <NumberSelector
+                          control={control}
+                          name="ratios.interpHipLegs"
+                          label={l10n.getString(
+                            'settings-general-fk_settings-skeleton_settings-interp_hip_legs'
+                          )}
+                          valueLabelFormat={(value) =>
+                            percentageFormat.format(value)
+                          }
+                          min={0.0}
+                          max={1.0}
+                          step={0.05}
+                        />
+                        <NumberSelector
+                          control={control}
+                          name="ratios.interpKneeTrackerAnkle"
+                          label={l10n.getString(
+                            'settings-general-fk_settings-skeleton_settings-interp_knee_tracker_ankle'
+                          )}
+                          valueLabelFormat={(value) =>
+                            percentageFormat.format(value)
+                          }
+                          min={0.0}
+                          max={1.0}
+                          step={0.05}
+                        />
+                        <NumberSelector
+                          control={control}
+                          name="ratios.interpKneeAnkle"
+                          label={l10n.getString(
+                            'settings-general-fk_settings-skeleton_settings-interp_knee_ankle'
+                          )}
+                          valueLabelFormat={(value) =>
+                            percentageFormat.format(value)
+                          }
+                          min={0.0}
+                          max={1.0}
+                          step={0.05}
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
                 <div className="flex flex-col pt-2 pb-3">
                   <Typography variant="section-title">
                     {l10n.getString(
-                      'settings-general-fk_settings-skeleton_settings-toggles'
+                      'settings-general-fk_settings-self_localization-title'
                     )}
                   </Typography>
                   <Typography>
                     {l10n.getString(
-                      'settings-general-fk_settings-skeleton_settings-description'
+                      'settings-general-fk_settings-self_localization-description'
                     )}
                   </Typography>
                 </div>
-                <div className="grid sm:grid-cols-2 gap-3 pb-3">
+                <div className="grid sm:grid-cols-1 gap3 pb5">
                   <CheckBox
                     variant="toggle"
                     outlined
                     control={control}
-                    name="toggles.extendedSpine"
+                    name="toggles.selfLocalization"
                     label={l10n.getString(
-                      'settings-general-fk_settings-skeleton_settings-extended_spine_model'
+                      'settings-general-fk_settings-self_localization-title'
                     )}
                   />
-                  <CheckBox
-                    variant="toggle"
-                    outlined
-                    control={control}
-                    name="toggles.extendedPelvis"
-                    label={l10n.getString(
-                      'settings-general-fk_settings-skeleton_settings-extended_pelvis_model'
-                    )}
-                  />
-                  <CheckBox
-                    variant="toggle"
-                    outlined
-                    control={control}
-                    name="toggles.extendedKnee"
-                    label={l10n.getString(
-                      'settings-general-fk_settings-skeleton_settings-extended_knees_model'
-                    )}
-                  />
-                </div>
-                <div className="flex flex-col">
-                  <div className="flex flex-col pt-2 pb-3 gap-2">
-                    <Typography variant="section-title">
-                      {l10n.getString(
-                        'settings-general-fk_settings-skeleton_settings-ratios'
-                      )}
-                    </Typography>
-                    <Typography>
-                      {l10n.getString(
-                        'settings-general-fk_settings-skeleton_settings-ratios-description'
-                      )}
-                    </Typography>
-                  </div>
-                  <div className="grid sm:grid-cols-2 gap-3 pb-3">
-                    <NumberSelector
-                      control={control}
-                      name="ratios.imputeWaistFromChestHip"
-                      label={l10n.getString(
-                        'settings-general-fk_settings-skeleton_settings-impute_waist_from_chest_hip'
-                      )}
-                      valueLabelFormat={(value) =>
-                        percentageFormat.format(value)
-                      }
-                      min={0.0}
-                      max={1.0}
-                      step={0.05}
-                    />
-                    <NumberSelector
-                      control={control}
-                      name="ratios.imputeWaistFromChestLegs"
-                      label={l10n.getString(
-                        'settings-general-fk_settings-skeleton_settings-impute_waist_from_chest_legs'
-                      )}
-                      valueLabelFormat={(value) =>
-                        percentageFormat.format(value)
-                      }
-                      min={0.0}
-                      max={1.0}
-                      step={0.05}
-                    />
-                    <NumberSelector
-                      control={control}
-                      name="ratios.imputeHipFromChestLegs"
-                      label={l10n.getString(
-                        'settings-general-fk_settings-skeleton_settings-impute_hip_from_chest_legs'
-                      )}
-                      valueLabelFormat={(value) =>
-                        percentageFormat.format(value)
-                      }
-                      min={0.0}
-                      max={1.0}
-                      step={0.05}
-                    />
-                    <NumberSelector
-                      control={control}
-                      name="ratios.imputeHipFromWaistLegs"
-                      label={l10n.getString(
-                        'settings-general-fk_settings-skeleton_settings-impute_hip_from_waist_legs'
-                      )}
-                      valueLabelFormat={(value) =>
-                        percentageFormat.format(value)
-                      }
-                      min={0.0}
-                      max={1.0}
-                      step={0.05}
-                    />
-                    <NumberSelector
-                      control={control}
-                      name="ratios.interpHipLegs"
-                      label={l10n.getString(
-                        'settings-general-fk_settings-skeleton_settings-interp_hip_legs'
-                      )}
-                      valueLabelFormat={(value) =>
-                        percentageFormat.format(value)
-                      }
-                      min={0.0}
-                      max={1.0}
-                      step={0.05}
-                    />
-                    <NumberSelector
-                      control={control}
-                      name="ratios.interpKneeTrackerAnkle"
-                      label={l10n.getString(
-                        'settings-general-fk_settings-skeleton_settings-interp_knee_tracker_ankle'
-                      )}
-                      valueLabelFormat={(value) =>
-                        percentageFormat.format(value)
-                      }
-                      min={0.0}
-                      max={1.0}
-                      step={0.05}
-                    />
-                    <NumberSelector
-                      control={control}
-                      name="ratios.interpKneeAnkle"
-                      label={l10n.getString(
-                        'settings-general-fk_settings-skeleton_settings-interp_knee_ankle'
-                      )}
-                      valueLabelFormat={(value) =>
-                        percentageFormat.format(value)
-                      }
-                      min={0.0}
-                      max={1.0}
-                      step={0.05}
-                    />
-                  </div>
                 </div>
               </>
-            )}
-            <div className="flex flex-col pt-2 pb-3">
-              <Typography variant="section-title">
-                {l10n.getString(
-                  'settings-general-fk_settings-self_localization-title'
-                )}
-              </Typography>
-              <Typography>
-                {l10n.getString(
-                  'settings-general-fk_settings-self_localization-description'
-                )}
-              </Typography>
-            </div>
-            <div className="grid sm:grid-cols-1 gap3 pb5">
-              <CheckBox
-                variant="toggle"
-                outlined
-                control={control}
-                name="toggles.selfLocalization"
-                label={l10n.getString(
-                  'settings-general-fk_settings-self_localization-title'
-                )}
-              />
-            </div>
-          </>
-        </SettingsPagePaneLayout>
+            </SettingsPagePaneLayout>
 
-        <SettingsPagePaneLayout icon={<WrenchIcon />} id="gestureControl">
-          <>
-            <Typography variant="main-title">
-              {l10n.getString('settings-general-gesture_control')}
-            </Typography>
+            <SettingsPagePaneLayout icon={<WrenchIcon />} id="gestureControl">
+              <>
+                <Typography variant="main-title">
+                  {l10n.getString('settings-general-gesture_control')}
+                </Typography>
 
-            <div className="flex flex-col pt-2 pb-4 gap-2">
-              <Typography variant="section-title">
-                {l10n.getString('settings-general-gesture_control-subtitle')}
-              </Typography>
-              <Typography>
-                {l10n.getString('settings-general-gesture_control-description')}
-              </Typography>
-            </div>
-            <div>
-              <div className="grid sm:grid-cols-3 gap-5 pb-2">
-                <CheckBox
-                  variant="toggle"
-                  outlined
-                  control={control}
-                  name="tapDetection.yawResetEnabled"
-                  label={l10n.getString(
-                    'settings-general-gesture_control-yawResetEnabled'
-                  )}
-                />
-                <CheckBox
-                  variant="toggle"
-                  outlined
-                  control={control}
-                  name="tapDetection.fullResetEnabled"
-                  label={l10n.getString(
-                    'settings-general-gesture_control-fullResetEnabled'
-                  )}
-                />
-                <CheckBox
-                  variant="toggle"
-                  outlined
-                  control={control}
-                  name="tapDetection.mountingResetEnabled"
-                  label={l10n.getString(
-                    'settings-general-gesture_control-mountingResetEnabled'
-                  )}
-                />
-              </div>
-              <div className="grid sm:grid-cols-3 gap-5 pb-2">
-                <div>
-                  <Typography bold>
+                <div className="flex flex-col pt-2 pb-4 gap-2">
+                  <Typography variant="section-title">
                     {l10n.getString(
-                      'settings-general-gesture_control-yawResetTracker'
+                      'settings-general-gesture_control-subtitle'
                     )}
                   </Typography>
-                  <Dropdown
-                    display="block"
-                    control={control}
-                    placeholder={''}
-                    name="tapDetection.yawResetTracker"
-                    items={bodyParts}
-                  />
-                </div>
-                <div>
-                  <Typography bold>
+                  <Typography>
                     {l10n.getString(
-                      'settings-general-gesture_control-fullResetTracker'
+                      'settings-general-gesture_control-description'
                     )}
                   </Typography>
-                  <Dropdown
-                    display="block"
-                    control={control}
-                    placeholder={''}
-                    name="tapDetection.fullResetTracker"
-                    items={bodyParts}
-                  />
                 </div>
                 <div>
-                  <Typography bold>
-                    {l10n.getString(
-                      'settings-general-gesture_control-mountingResetTracker'
-                    )}
-                  </Typography>
-                  <Dropdown
-                    display="block"
+                  <div className="grid sm:grid-cols-3 gap-5 pb-2">
+                    <CheckBox
+                      variant="toggle"
+                      outlined
+                      control={control}
+                      name="tapDetection.yawResetEnabled"
+                      label={l10n.getString(
+                        'settings-general-gesture_control-yawResetEnabled'
+                      )}
+                    />
+                    <CheckBox
+                      variant="toggle"
+                      outlined
+                      control={control}
+                      name="tapDetection.fullResetEnabled"
+                      label={l10n.getString(
+                        'settings-general-gesture_control-fullResetEnabled'
+                      )}
+                    />
+                    <CheckBox
+                      variant="toggle"
+                      outlined
+                      control={control}
+                      name="tapDetection.mountingResetEnabled"
+                      label={l10n.getString(
+                        'settings-general-gesture_control-mountingResetEnabled'
+                      )}
+                    />
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-5 pb-2">
+                    <div>
+                      <Typography bold>
+                        {l10n.getString(
+                          'settings-general-gesture_control-yawResetTracker'
+                        )}
+                      </Typography>
+                      <Dropdown
+                        display="block"
+                        control={control}
+                        placeholder={''}
+                        name="tapDetection.yawResetTracker"
+                        items={bodyParts}
+                      />
+                    </div>
+                    <div>
+                      <Typography bold>
+                        {l10n.getString(
+                          'settings-general-gesture_control-fullResetTracker'
+                        )}
+                      </Typography>
+                      <Dropdown
+                        display="block"
+                        control={control}
+                        placeholder={''}
+                        name="tapDetection.fullResetTracker"
+                        items={bodyParts}
+                      />
+                    </div>
+                    <div>
+                      <Typography bold>
+                        {l10n.getString(
+                          'settings-general-gesture_control-mountingResetTracker'
+                        )}
+                      </Typography>
+                      <Dropdown
+                        display="block"
+                        control={control}
+                        placeholder={''}
+                        name="tapDetection.mountingResetTracker"
+                        items={bodyParts}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-3 gap-5 pb-2">
+                  <NumberSelector
                     control={control}
-                    placeholder={''}
-                    name="tapDetection.mountingResetTracker"
-                    items={bodyParts}
+                    name="tapDetection.yawResetDelay"
+                    label={l10n.getString(
+                      'settings-general-gesture_control-yawResetDelay'
+                    )}
+                    valueLabelFormat={(value) => secondsFormat.format(value)}
+                    min={0.2}
+                    max={3.0}
+                    step={0.2}
+                  />
+                  <NumberSelector
+                    control={control}
+                    name="tapDetection.fullResetDelay"
+                    label={l10n.getString(
+                      'settings-general-gesture_control-fullResetDelay'
+                    )}
+                    valueLabelFormat={(value) => secondsFormat.format(value)}
+                    min={0.2}
+                    max={3.0}
+                    step={0.2}
+                  />
+                  <NumberSelector
+                    control={control}
+                    name="tapDetection.mountingResetDelay"
+                    label={l10n.getString(
+                      'settings-general-gesture_control-mountingResetDelay'
+                    )}
+                    valueLabelFormat={(value) => secondsFormat.format(value)}
+                    min={0.2}
+                    max={3.0}
+                    step={0.2}
                   />
                 </div>
-              </div>
-            </div>
-            <div className="grid sm:grid-cols-3 gap-5 pb-2">
-              <NumberSelector
-                control={control}
-                name="tapDetection.yawResetDelay"
-                label={l10n.getString(
-                  'settings-general-gesture_control-yawResetDelay'
-                )}
-                valueLabelFormat={(value) => secondsFormat.format(value)}
-                min={0.2}
-                max={3.0}
-                step={0.2}
-              />
-              <NumberSelector
-                control={control}
-                name="tapDetection.fullResetDelay"
-                label={l10n.getString(
-                  'settings-general-gesture_control-fullResetDelay'
-                )}
-                valueLabelFormat={(value) => secondsFormat.format(value)}
-                min={0.2}
-                max={3.0}
-                step={0.2}
-              />
-              <NumberSelector
-                control={control}
-                name="tapDetection.mountingResetDelay"
-                label={l10n.getString(
-                  'settings-general-gesture_control-mountingResetDelay'
-                )}
-                valueLabelFormat={(value) => secondsFormat.format(value)}
-                min={0.2}
-                max={3.0}
-                step={0.2}
-              />
-            </div>
-            <div className="grid sm:grid-cols-3 gap-5 pb-2">
-              <NumberSelector
-                control={control}
-                name="tapDetection.yawResetTaps"
-                label={l10n.getString(
-                  'settings-general-gesture_control-yawResetTaps'
-                )}
-                valueLabelFormat={(value) =>
-                  l10n.getString('settings-general-gesture_control-taps', {
-                    amount: Math.round(value),
-                  })
-                }
-                min={2}
-                max={10}
-                step={1}
-              />
-              <NumberSelector
-                control={control}
-                name="tapDetection.fullResetTaps"
-                label={l10n.getString(
-                  'settings-general-gesture_control-fullResetTaps'
-                )}
-                valueLabelFormat={(value) =>
-                  l10n.getString('settings-general-gesture_control-taps', {
-                    amount: Math.round(value),
-                  })
-                }
-                min={2}
-                max={10}
-                step={1}
-              />
-              <NumberSelector
-                control={control}
-                name="tapDetection.mountingResetTaps"
-                label={l10n.getString(
-                  'settings-general-gesture_control-mountingResetTaps'
-                )}
-                valueLabelFormat={(value) =>
-                  l10n.getString('settings-general-gesture_control-taps', {
-                    amount: Math.round(value),
-                  })
-                }
-                min={2}
-                max={10}
-                step={1}
-              />
-            </div>
-            <div className="grid sm:grid-cols-1 gap-2 pt-2">
-              <Typography variant="section-title">
-                {l10n.getString(
-                  'settings-general-gesture_control-numberTrackersOverThreshold'
-                )}
-              </Typography>
-              <Typography>
-                {l10n.getString(
-                  'settings-general-gesture_control-numberTrackersOverThreshold-description'
-                )}
-              </Typography>
-              <NumberSelector
-                control={control}
-                name="tapDetection.numberTrackersOverThreshold"
-                label={l10n.getString(
-                  'settings-general-gesture_control-numberTrackersOverThreshold'
-                )}
-                valueLabelFormat={(value) =>
-                  l10n.getString('settings-general-gesture_control-trackers', {
-                    amount: Math.round(value),
-                  })
-                }
-                min={1}
-                max={20}
-                step={1}
-              />
-            </div>
+                <div className="grid sm:grid-cols-3 gap-5 pb-2">
+                  <NumberSelector
+                    control={control}
+                    name="tapDetection.yawResetTaps"
+                    label={l10n.getString(
+                      'settings-general-gesture_control-yawResetTaps'
+                    )}
+                    valueLabelFormat={(value) =>
+                      l10n.getString('settings-general-gesture_control-taps', {
+                        amount: Math.round(value),
+                      })
+                    }
+                    min={2}
+                    max={10}
+                    step={1}
+                  />
+                  <NumberSelector
+                    control={control}
+                    name="tapDetection.fullResetTaps"
+                    label={l10n.getString(
+                      'settings-general-gesture_control-fullResetTaps'
+                    )}
+                    valueLabelFormat={(value) =>
+                      l10n.getString('settings-general-gesture_control-taps', {
+                        amount: Math.round(value),
+                      })
+                    }
+                    min={2}
+                    max={10}
+                    step={1}
+                  />
+                  <NumberSelector
+                    control={control}
+                    name="tapDetection.mountingResetTaps"
+                    label={l10n.getString(
+                      'settings-general-gesture_control-mountingResetTaps'
+                    )}
+                    valueLabelFormat={(value) =>
+                      l10n.getString('settings-general-gesture_control-taps', {
+                        amount: Math.round(value),
+                      })
+                    }
+                    min={2}
+                    max={10}
+                    step={1}
+                  />
+                </div>
+                <div className="grid sm:grid-cols-1 gap-2 pt-2">
+                  <Typography variant="section-title">
+                    {l10n.getString(
+                      'settings-general-gesture_control-numberTrackersOverThreshold'
+                    )}
+                  </Typography>
+                  <Typography>
+                    {l10n.getString(
+                      'settings-general-gesture_control-numberTrackersOverThreshold-description'
+                    )}
+                  </Typography>
+                  <NumberSelector
+                    control={control}
+                    name="tapDetection.numberTrackersOverThreshold"
+                    label={l10n.getString(
+                      'settings-general-gesture_control-numberTrackersOverThreshold'
+                    )}
+                    valueLabelFormat={(value) =>
+                      l10n.getString(
+                        'settings-general-gesture_control-trackers',
+                        {
+                          amount: Math.round(value),
+                        }
+                      )
+                    }
+                    min={1}
+                    max={20}
+                    step={1}
+                  />
+                </div>
+              </>
+            </SettingsPagePaneLayout>
           </>
-        </SettingsPagePaneLayout>
+        )}
       </form>
     </SettingsPageLayout>
   );

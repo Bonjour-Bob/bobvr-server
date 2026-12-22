@@ -1373,12 +1373,13 @@ onboarding-automatic_proportions-recording-description-p0 = Enregistrement en co
 onboarding-automatic_proportions-recording-description-p1 = Effectuez les mouvements indiqués ci-dessous:
 # Each line of text is a different list item
 onboarding-automatic_proportions-recording-steps =
+    Pendant tout l'enregistrement, gardez les pieds au même endroit (ne marchez pas : le calcul se sert des pieds qui ne bougent pas).
     Debout, bien droit, faites tourner votre tête en cercle.
-    Inclinez le dos vers l'avant et accroupissez-vous. Accroupi, regardez vers la gauche, puis vers la droite.
-    Tournez le haut de votre corps vers la gauche (dans le sens inverse des aiguilles d'une montre), puis penchez-vous vers le sol.
-    Tournez le haut de votre corps vers la droite (dans le sens des aiguilles d'une montre), puis penchez-vous vers le sol.
-    Faites rouler vos hanches dans un mouvement circulaire comme si vous utilisiez un cerceau.
-    S'il reste du temps à l'enregistrement, répétez les étapes jusqu'à la fin de ce dernier.
+    Accroupissez-vous lentement le plus bas possible, puis relevez-vous. Deux fois.
+    Penchez-vous en avant comme pour toucher vos pieds, puis redressez-vous.
+    Tournez le haut du corps à gauche puis à droite en vous penchant vers le sol, puis penchez-vous sur le côté gauche et sur le côté droit.
+    Si une chaise est juste derrière vous : asseyez-vous puis relevez-vous sans bouger les pieds. Sinon, faites rouler vos hanches comme avec un cerceau.
+    S'il reste du temps, recommencez depuis le début.
 onboarding-automatic_proportions-recording-processing = Traitement du résultat
 # $time (Number) - Seconds left for the automatic calibration recording to finish (max 20)
 onboarding-automatic_proportions-recording-timer =

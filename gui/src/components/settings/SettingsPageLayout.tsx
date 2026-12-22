@@ -12,9 +12,54 @@ export function SettingsPageLayout({
   const pageRef = useRef<HTMLDivElement | null>(null);
   const { state } = useLocation();
 
+  // SlimeVR Mod : la recherche des réglages amène sur le réglage trouvé et le
+  // fait clignoter (la page peut mettre un moment à s'afficher, on réessaie)
   useEffect(() => {
-    const typedState: { scrollTo: string } = state;
-    if (!pageRef.current || !typedState || !typedState.scrollTo) {
+    const find = (state as { find?: string } | null)?.find?.toLowerCase();
+    if (!find) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries++;
+      const page = pageRef.current;
+      if (!page) return;
+      const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const element = walker.currentNode.parentElement;
+        if (
+          element &&
+          walker.currentNode.textContent?.toLowerCase().includes(find)
+        ) {
+          clearInterval(timer);
+          element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          element.classList.add('settings-search-hit');
+          setTimeout(
+            () => element.classList.remove('settings-search-hit'),
+            2500
+          );
+          return;
+        }
+      }
+      if (tries >= 10) {
+        // texte pas retrouvé : au moins la bonne section
+        clearInterval(timer);
+        const scrollTo = (state as { scrollTo?: string }).scrollTo;
+        if (scrollTo)
+          page
+            .querySelector(`#${scrollTo}`)
+            ?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
+    }, 200);
+    return () => clearInterval(timer);
+  }, [state]);
+
+  useEffect(() => {
+    const typedState: { scrollTo: string; find?: string } = state;
+    if (
+      !pageRef.current ||
+      !typedState ||
+      !typedState.scrollTo ||
+      typedState.find
+    ) {
       return;
     }
     const elem = pageRef.current.querySelector(
