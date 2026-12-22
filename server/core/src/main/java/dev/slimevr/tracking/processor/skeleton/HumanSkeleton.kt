@@ -59,7 +59,6 @@ private const val PELVIS_LEANING_FULL = 0.91f // cos 25 deg: tilted less, fully 
 private const val SITTING_BACK_STRAIGHTEN = 0.6f
 private const val SITTING_SLOUCH_MAX = 0.35f // rad (~20 deg): more than twice this is a real lean
 
-
 // SlimeVR Mod: where a bent elbow points (chest frame), arms from the controllers
 private const val ELBOW_OUTWARD = 0.5f
 private const val ELBOW_BACKWARD = 0.5f

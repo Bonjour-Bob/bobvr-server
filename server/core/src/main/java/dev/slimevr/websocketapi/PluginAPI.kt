@@ -29,8 +29,7 @@ import kotlin.concurrent.scheduleAtFixedRate
  *
  * A plugin's corrections are removed when it disconnects.
  */
-class PluginAPI(private val server: VRServer) :
-	WebSocketServer(InetSocketAddress(InetAddress.getLoopbackAddress(), PORT)) {
+class PluginAPI(private val server: VRServer) : WebSocketServer(InetSocketAddress(InetAddress.getLoopbackAddress(), PORT)) {
 	private val mapper = ObjectMapper()
 	private val plugins = ConcurrentHashMap<WebSocket, MutableSet<TrackerPosition>>()
 	private val timer = Timer("PluginAPI", true)

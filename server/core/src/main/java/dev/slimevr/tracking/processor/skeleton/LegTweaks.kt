@@ -108,6 +108,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 
 		// Safety: a foot slid slowly on the floor still follows the tracker
 		private const val IMU_LOCK_MAX_DRIFT = 0.3f // m, sideways from the lock
+
 		// Up or down from the lock: getting up from a chair or a squat the feet
 		// don't move, so the lock held them where they were while seated (often
 		// too high) and the legs stayed bent standing
