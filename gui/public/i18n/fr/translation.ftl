@@ -736,6 +736,11 @@ settings-general-interface-theme = Thème
 settings-general-interface-show-navbar-onboarding = Afficher « { navbar-onboarding } » dans la barre de navigation
 settings-general-interface-show-navbar-onboarding-description = Cela décide si le bouton « { navbar-onboarding } » s'affiche dans la barre de navigation.
 settings-general-interface-show-navbar-onboarding-label = Afficher « { navbar-onboarding } »
+settings-general-interface-startup_sound = Son de démarrage
+settings-general-interface-startup_sound-description = Le son joué quand BOBvr se lance. Choisis ton propre fichier (10 secondes au maximum), ou retire-le avec la croix pour retrouver la musique de Bob.
+settings-general-interface-startup_sound-label = Jouer un son au démarrage
+settings-general-interface-startup_sound-file = Dépose ton son ici, ou <u>choisis un fichier</u>
+settings-general-interface-startup_sound-error = Ce fichier ne peut pas être lu. Essaie un MP3, WAV ou OGG.
 settings-general-interface-lang = Langue
 settings-general-interface-lang-description = Choisir la langue par défaut.
 settings-general-interface-lang-placeholder = Langue
@@ -1124,7 +1129,6 @@ onboarding-assign_trackers-mirror_view = Vue miroir
 
 ## SlimeVR Mod : page d'attribution façon SlimeVR v22
 onboarding-assign_trackers-description-v22 = Choisissons où mettre chaque capteur. Glisse un capteur sur le corps, ou clique sur un emplacement puis sur le capteur.
-onboarding-assign_trackers-show_all = Afficher toutes les parties du corps
 onboarding-assign_trackers-group-wifi = Capteurs Wi-Fi
 onboarding-assign_trackers-group-other = Autres appareils
 onboarding-assign_trackers-no_trackers-title = Aucun capteur connecté

@@ -119,7 +119,7 @@ export const FileInputInside = forwardRef<
     accept: string;
     capture?: boolean | 'user' | 'environment';
     multiple?: boolean;
-    value: FileList;
+    value?: FileList;
     onChange: (...event: any[]) => void;
     name: string;
     importedFileName: string | null;

@@ -1,5 +1,5 @@
 import { Localized, useLocalization } from '@fluent/react';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FieldPath, useForm } from 'react-hook-form';
 import { CheckBox } from '@/components/commons/Checkbox';
 import { Typography } from '@/components/commons/Typography';
@@ -19,12 +19,19 @@ import { Dropdown } from '@/components/commons/Dropdown';
 import { ArrowRightLeftIcon } from '@/components/commons/icon/ArrowIcons';
 import { SystemFileInput } from '@/components/commons/SystemFileInput';
 import { useElectron } from '@/hooks/electron';
+import { FileInputInside } from '@/components/commons/FileInput';
+import {
+  deleteStartupSound,
+  playStartupSound,
+  saveStartupSound,
+} from '@/sounds/startup-sound';
 
 interface InterfaceSettingsForm {
   appearance: {
     theme: string;
     textSize: number;
     fonts: string;
+    startupSound: boolean;
   };
   behavior: {
     useTray: boolean;
@@ -43,6 +50,50 @@ interface InterfaceSettingsForm {
   };
 }
 
+// SlimeVR Mod : choix du son de demarrage (joue une fois pour l'ecouter)
+function StartupSoundPicker() {
+  const { l10n } = useLocalization();
+  const { config, setConfig } = useConfig();
+  const [failed, setFailed] = useState(false);
+  const stopRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => stopRef.current?.(), []);
+
+  const change = async (files: FileList | File[]) => {
+    stopRef.current?.();
+    setFailed(false);
+    try {
+      if (files.length) {
+        // Joue d'abord : un fichier illisible n'est pas garde
+        stopRef.current = await playStartupSound(files[0]);
+        await saveStartupSound(files[0]);
+      } else {
+        await deleteStartupSound();
+      }
+      setConfig({ startupSoundName: files[0]?.name ?? null });
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  return (
+    <>
+      <FileInputInside
+        name="startupSoundFile"
+        label="settings-general-interface-startup_sound-file"
+        accept=".mp3,.wav,.ogg,.m4a,.flac"
+        importedFileName={config?.startupSoundName ?? null}
+        onChange={change}
+      />
+      {failed && (
+        <Typography color="text-status-critical">
+          {l10n.getString('settings-general-interface-startup_sound-error')}
+        </Typography>
+      )}
+    </>
+  );
+}
+
 export function InterfaceSettings() {
   const electron = useElectron();
   const { currentLocales } = useLocaleConfig();
@@ -54,6 +105,7 @@ export function InterfaceSettings() {
         theme: config?.theme ?? defaultConfig.theme,
         textSize: config?.textSize ?? defaultConfig.textSize,
         fonts: config?.fonts.join(',') ?? defaultConfig.fonts.join(','),
+        startupSound: config?.startupSound ?? defaultConfig.startupSound,
       },
       notifications: {
         watchNewDevices:
@@ -132,6 +184,7 @@ export function InterfaceSettings() {
       theme: values.appearance.theme,
       fonts: values.appearance.fonts.split(','),
       textSize: values.appearance.textSize,
+      startupSound: values.appearance.startupSound,
 
       useTray: values.behavior.useTray,
       discordPresence: values.behavior.discordPresence,
@@ -557,6 +610,31 @@ export function InterfaceSettings() {
                   { value: 15, label: '15pt' },
                 ]}
               />
+            </div>
+
+            <Typography variant="section-title">
+              {l10n.getString('settings-general-interface-startup_sound')}
+            </Typography>
+            <div className="flex flex-col pt-1 pb-2">
+              <Typography>
+                {l10n.getString(
+                  'settings-general-interface-startup_sound-description'
+                )}
+              </Typography>
+            </div>
+            <div className="grid sm:grid-cols-2 pb-2">
+              <CheckBox
+                variant="toggle"
+                control={control}
+                outlined
+                name="appearance.startupSound"
+                label={l10n.getString(
+                  'settings-general-interface-startup_sound-label'
+                )}
+              />
+            </div>
+            <div className="grid gap-2 pb-4">
+              <StartupSoundPicker />
             </div>
 
             <Typography variant="section-title">

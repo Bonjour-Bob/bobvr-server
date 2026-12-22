@@ -717,6 +717,11 @@ settings-general-interface-theme = Color theme
 settings-general-interface-show-navbar-onboarding = Show "{ navbar-onboarding }" on navigation bar
 settings-general-interface-show-navbar-onboarding-description = This changes whether the "{ navbar-onboarding }" button shows on the navigation bar.
 settings-general-interface-show-navbar-onboarding-label = Show "{ navbar-onboarding }"
+settings-general-interface-startup_sound = Startup sound
+settings-general-interface-startup_sound-description = The sound played when BOBvr starts. Pick your own file (10 seconds at most), or remove it with the cross to get Bob's music back.
+settings-general-interface-startup_sound-label = Play a sound on startup
+settings-general-interface-startup_sound-file = Drop your sound here, or <u>browse</u>
+settings-general-interface-startup_sound-error = This file can't be played. Try an MP3, WAV or OGG.
 settings-general-interface-lang = Select language
 settings-general-interface-lang-description = Change the default language.
 settings-general-interface-lang-placeholder = Select the language to use
@@ -1133,7 +1138,6 @@ onboarding-assign_trackers-mirror_view = Mirror view
 
 ## SlimeVR Mod: assignment page in the SlimeVR v22 style
 onboarding-assign_trackers-description-v22 = Let's choose which tracker goes where. Drag a tracker onto the body, or click a location then the tracker.
-onboarding-assign_trackers-show_all = Show all body parts
 onboarding-assign_trackers-group-wifi = Wi-Fi Trackers
 onboarding-assign_trackers-group-other = Other devices
 onboarding-assign_trackers-no_trackers-title = No trackers connected

@@ -25,17 +25,14 @@ import { useOnboarding } from '@/hooks/onboarding';
 import { useWebsocketAPI } from '@/hooks/websocket-api';
 import { BaseModal } from '@/components/commons/BaseModal';
 import { Button } from '@/components/commons/Button';
-import { CheckboxInternal } from '@/components/commons/Checkbox';
 import { WarningBox } from '@/components/commons/TipBox';
 import { ProgressBar } from '@/components/commons/ProgressBar';
 import { Typography } from '@/components/commons/Typography';
 import { LoaderIcon, SlimeState } from '@/components/commons/icon/LoaderIcon';
 import { WifiIcon } from '@/components/commons/icon/WifiIcon';
 import {
-  ASSIGNMENT_MODES,
   ASSIGNMENT_RULES,
   BodyAssignment,
-  LEGS_PARTS,
   LOWER_BODY,
 } from '@/components/onboarding/BodyAssignment';
 import { NeckWarningModal } from '@/components/onboarding/NeckWarningModal';
@@ -72,68 +69,6 @@ const CANONICAL_SPINE = [
   BodyPart.WAIST,
   BodyPart.UPPER_CHEST,
 ];
-
-const COMMONS = [BodyPart.HEAD, BodyPart.LEFT_HAND, BodyPart.RIGHT_HAND];
-
-/**
- * Setup order (from SlimeVR v22): a region is offered once everything it
- * needs is assigned, at most 3 unfinished regions at a time.
- */
-const SETUP_REGIONS: { id: string; parts: BodyPart[]; needs: string[] }[] = [
-  { id: 'legs', parts: [...LEGS_PARTS], needs: [] },
-  { id: 'chest', parts: [BodyPart.CHEST], needs: [] },
-  { id: 'hip', parts: [BodyPart.HIP], needs: ['chest'] },
-  { id: 'waist', parts: [BodyPart.WAIST], needs: ['hip'] },
-  { id: 'upperChest', parts: [BodyPart.UPPER_CHEST], needs: ['waist'] },
-  {
-    id: 'feet',
-    parts: [BodyPart.LEFT_FOOT, BodyPart.RIGHT_FOOT],
-    needs: ['legs'],
-  },
-  {
-    id: 'upperArms',
-    parts: [BodyPart.LEFT_UPPER_ARM, BodyPart.RIGHT_UPPER_ARM],
-    needs: ['legs', 'chest'],
-  },
-  {
-    id: 'lowerArms',
-    parts: [BodyPart.LEFT_LOWER_ARM, BodyPart.RIGHT_LOWER_ARM],
-    needs: ['upperArms'],
-  },
-  {
-    id: 'shoulders',
-    parts: [BodyPart.LEFT_SHOULDER, BodyPart.RIGHT_SHOULDER],
-    needs: ['upperArms'],
-  },
-  { id: 'neck', parts: [BodyPart.NECK], needs: ['upperArms'] },
-];
-
-export function offeredBodyParts(
-  assignedRoles: BodyPart[],
-  requiredRoles: BodyPart[]
-): BodyPart[] {
-  const allParts = ASSIGNMENT_MODES[AssignMode.All];
-  const assigned = new Set(assignedRoles);
-  const offered = new Set<BodyPart>([...COMMONS, ...requiredRoles]);
-  assigned.forEach((part) => allParts.includes(part) && offered.add(part));
-
-  const finished = (id: string) =>
-    SETUP_REGIONS.find((r) => r.id === id)?.parts.every((p) =>
-      assigned.has(p)
-    ) ?? false;
-
-  let open = 0;
-  SETUP_REGIONS.forEach((region) => {
-    if (!region.needs.every(finished)) return;
-    if (!finished(region.id)) {
-      if (open >= 3) return;
-      open += 1;
-    }
-    region.parts.forEach((part) => offered.add(part));
-  });
-
-  return [...offered];
-}
 
 type Drag = {
   key: string;
@@ -179,7 +114,6 @@ export function TrackersAssignPage() {
   const neckDropRef = useRef<string | null>(null);
 
   const mirrorView = config?.mirrorView ?? true;
-  const showAll = config?.assignShowAllBodyParts ?? false;
 
   const assignedTrackers = useAtomValue(assignedTrackersAtom);
   const trackers = useAtomValue(flatTrackersAtom);
@@ -336,14 +270,6 @@ export function TrackersAssignPage() {
       ),
     ],
     [rolesWithErrors]
-  );
-
-  const visibleParts = useMemo(
-    () =>
-      showAll
-        ? ASSIGNMENT_MODES[AssignMode.All]
-        : offeredBodyParts(assignedRoles, requiredRoles),
-    [showAll, assignedRoles, requiredRoles]
   );
 
   const sendAssign = (td: FlatDeviceTracker, role: BodyPart) => {
@@ -608,16 +534,6 @@ export function TrackersAssignPage() {
             </div>
           </div>
 
-          <div className="w-fit shrink-0">
-            <CheckboxInternal
-              variant="toggle"
-              name="showAllBodyParts"
-              checked={showAll}
-              onChange={() => setConfig({ assignShowAllBodyParts: !showAll })}
-              label={l10n.getString('onboarding-assign_trackers-show_all')}
-            />
-          </div>
-
           <div
             data-tracker-list
             className="flex flex-col gap-4 min-h-0 flex-1 overflow-y-auto -mx-2 px-2 pt-1.5"
@@ -744,7 +660,6 @@ export function TrackersAssignPage() {
                   highlightedRoles={requiredRoles}
                   rolesWithErrors={rolesWithErrors}
                   assignMode={AssignMode.All}
-                  visibleParts={visibleParts}
                   mirror={mirrorView}
                   onRoleSelected={selectPart}
                 />

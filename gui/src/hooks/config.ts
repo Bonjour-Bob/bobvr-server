@@ -52,14 +52,15 @@ export interface Config {
   devSettings: DeveloperModeConfig;
   feedbackSound: boolean;
   feedbackSoundVolume: number;
+  // SlimeVR Mod : son de demarrage (null = musique de Bob)
+  startupSound: boolean;
+  startupSoundName: string | null;
   connectedTrackersWarning: boolean;
   theme: string;
   textSize: number;
   fonts: string[];
   useTray: boolean | null;
   mirrorView: boolean;
-  // SlimeVR Mod: assignment page shows every body part (v22 style page)
-  assignShowAllBodyParts: boolean;
   assignMode: AssignMode | null;
   discordPresence: boolean;
   errorTracking: boolean | null;
@@ -87,13 +88,14 @@ export const defaultConfig: Config = {
   watchNewDevices: true,
   feedbackSound: true,
   feedbackSoundVolume: 0.5,
+  startupSound: true,
+  startupSoundName: null,
   connectedTrackersWarning: true,
   theme: 'noir-blanc',
   textSize: 12,
   fonts: ['poppins'],
   useTray: null,
   mirrorView: true,
-  assignShowAllBodyParts: false,
   assignMode: null,
   discordPresence: false,
   errorTracking: null,

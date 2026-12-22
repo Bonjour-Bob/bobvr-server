@@ -14,6 +14,10 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
   {
     version: '0.9.4.1',
     changes: [
+      'Sous la vue 3D : il reste le mode danse et le mode OG. Le mode lap dance est retiré (s’il était allumé, tes réglages d’avant reviennent tout seuls).',
+      'Son de démarrage : tu peux le couper ou mettre le tien (Réglages > Interface > Apparence).',
+      'Plus d’avertissement quand Standable est installé.',
+      'Attribuer des capteurs : toutes les parties du corps sont toujours affichées, tu mets tes capteurs où tu veux, dans l’ordre que tu veux.',
       'BOBvr dans le menu de SteamVR : ouvre le menu de SteamVR, l’onglet BOBvr (icône de Bob) est dans la barre du bas. Tu y vois BOBvr en direct et tu t’en sers avec le laser de la manette. BOBvr doit être lancé sur le PC.',
       'Genoux : la correction des cuisses par la pose de ski est retirée. Tes journaux montrent qu’elle se trompait (ta pose de ski n’est jamais la même) et laissait une jambe plus reculée que l’autre debout. Les cuisses sont de nouveau calibrées comme dans SlimeVR : debout, les deux jambes tendues et le poids sur les deux pieds au moment de la réinitialisation complète.',
       'Assise sur une chaise, les pieds ne passent plus à travers le sol (même avec « Bloquer au sol » éteint).',

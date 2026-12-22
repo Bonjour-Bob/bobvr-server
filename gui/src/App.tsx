@@ -65,6 +65,8 @@ import { QuizRuntimeQuestion } from './components/onboarding/pages/quiz/RuntimeQ
 import { QuizMocapPosQuestion } from './components/onboarding/pages/quiz/MocapPreferencesQuestions';
 import { ElectronContextC, provideElectron } from './hooks/electron';
 import { AppLocalizationProvider } from './i18n/config';
+import { loadStartupSound, playStartupSound } from './sounds/startup-sound';
+import { useConfig } from './hooks/config';
 import { openUrl } from './hooks/crossplatform';
 import { UdevRulesModal } from './components/onboarding/UdevRulesModal';
 
@@ -211,20 +213,37 @@ function Layout() {
   );
 }
 
+// SlimeVR Mod : son joue au demarrage (musique de Bob, ou le fichier choisi)
+function StartupSound() {
+  const { config } = useConfig();
+  useEffect(() => {
+    if (!config?.startupSound) return;
+    let closed = false;
+    let stop: (() => void) | undefined;
+    const play = async () => {
+      const file = config.startupSoundName
+        ? await loadStartupSound().catch(() => undefined)
+        : undefined;
+      if (closed) return;
+      stop = await playStartupSound(file);
+      if (closed) stop();
+    };
+    play().catch(() => {
+      // lecture bloquee (pas de son disponible) : on ignore
+    });
+    return () => {
+      closed = true;
+      stop?.();
+    };
+  }, []);
+  return null;
+}
+
 export default function App() {
   const websocketAPI = useProvideWebsocketApi();
   const [updateFound, setUpdateFound] = useState('');
   // SlimeVR Mod : l'animation de demarrage reste affichee 2 secondes
   const [splashDone, setSplashDone] = useState(false);
-  // SlimeVR Mod : 3 secondes de musique de Bob au demarrage
-  useEffect(() => {
-    const music = new Audio('/sounds/bob-demarrage.mp3');
-    music.volume = 0.6;
-    music.play().catch(() => {
-      // lecture bloquee (pas de son disponible) : on ignore
-    });
-    return () => music.pause();
-  }, []);
   useEffect(() => {
     const timer = setTimeout(() => setSplashDone(true), 2000);
     return () => clearTimeout(timer);
@@ -335,6 +354,7 @@ export default function App() {
       <AppLocalizationProvider>
         <Router>
           <ConfigContextProvider>
+            <StartupSound />
             <WebSocketApiContext.Provider value={websocketAPI}>
               <AppContextProvider>
                 <OnboardingContextProvider>

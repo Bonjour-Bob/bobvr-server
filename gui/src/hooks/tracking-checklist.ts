@@ -99,7 +99,10 @@ export type Steps = {
 
 const filterActive =
   (ignoredSteps: TrackingChecklistStepId[]) => (step: TrackingChecklistStepT) =>
-    !ignoredSteps.includes(step.id) && step.enabled;
+    !ignoredSteps.includes(step.id) &&
+    step.enabled &&
+    // SlimeVR Mod : pas d'avertissement quand Standable est installe
+    step.id !== TrackingChecklistStepId.STANDABLE_INSTALLED;
 
 export function provideTrackingChecklist() {
   const { sendRPCPacket, useRPCPacket } = useWebsocketAPI();
