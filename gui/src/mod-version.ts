@@ -14,6 +14,7 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
   {
     version: '0.9.4.1',
     changes: [
+      'BOBvr dans le menu de SteamVR : ouvre le menu de SteamVR, l’onglet BOBvr (icône de Bob) est dans la barre du bas. Tu y vois BOBvr en direct et tu t’en sers avec le laser de la manette. BOBvr doit être lancé sur le PC.',
       'Genoux : la correction des cuisses par la pose de ski est retirée. Tes journaux montrent qu’elle se trompait (ta pose de ski n’est jamais la même) et laissait une jambe plus reculée que l’autre debout. Les cuisses sont de nouveau calibrées comme dans SlimeVR : debout, les deux jambes tendues et le poids sur les deux pieds au moment de la réinitialisation complète.',
       'Assise sur une chaise, les pieds ne passent plus à travers le sol (même avec « Bloquer au sol » éteint).',
       'Réglages : une barre de recherche en haut (tape un mot, Entrée amène au réglage et le montre). Les réglages avancés (mécaniques des capteurs, squelette, gestes, OSC, série, outils) sont cachés par défaut : case « Afficher les réglages avancés » en bas, et la recherche les ouvre quand il faut.',

@@ -37,6 +37,7 @@ import { options } from './cli';
 import { ServerStatusEvent } from 'electron/preload/interface';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { installZipPlugin } from './plugin-zip';
+import { startSteamVrOverlay } from './steamvr-overlay';
 import { MenuItem } from 'electron/main';
 
 type Stores = Awaited<ReturnType<typeof initStores>>;
@@ -648,6 +649,13 @@ app.whenReady().then(async () => {
   const server = await spawnServer();
 
   createWindow();
+  // BOBvr : onglet dans le menu de SteamVR
+  const steamVrOverlay =
+    mainWindow &&
+    startSteamVrOverlay(
+      join(getExeFolder(), 'steamvr', 'BOBvr-SteamVR.exe'),
+      mainWindow
+    );
 
   logger.info('SlimeVR started!');
 
@@ -662,6 +670,7 @@ app.whenReady().then(async () => {
     logger.info('App quitting, saving...');
     server?.close();
     pluginProcesses.forEach((child) => child.kill());
+    steamVrOverlay?.kill();
     await server?.waitForExit();
     await stores.settings.save();
     await stores.cache.save();
