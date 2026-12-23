@@ -109,12 +109,20 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		// Safety: a foot slid slowly on the floor still follows the tracker
 		private const val IMU_LOCK_MAX_DRIFT = 0.3f // m, sideways from the lock
 
-		// Up or down from the lock: getting up from a chair or a squat the feet
-		// don't move, so the lock held them where they were while seated (often
-		// too high) and the legs stayed bent standing
-		private const val IMU_LOCK_MAX_HEIGHT = 0.06f // m
 		private const val IMU_RELOCK_MAX_OFFSET = 0.1f // m, back near the tracker first
-		private const val IMU_LOCK_KNEE_WEIGHT = 0.8f // knee follows the locked foot
+
+		// A held foot that is about flat is on the floor. The computed height is
+		// off by up to ~10 cm in a squat, on a chair, getting up fast (the headset
+		// is ahead of the trackers) or looking down, so the foot glides to the
+		// floor and stays there. Otherwise (step, tiptoes) it follows its height.
+		private const val IMU_LOCK_MAX_HEIGHT = 0.15f // m from the computed height
+		private const val PLANTED_MAX_TOE_TILT = 0.3f // foot tilted under ~17 deg
+		private const val PLANTED_MAX_ABOVE_OTHER = 0.08f // m, higher than the other foot: on something
+		private const val PLANTED_GLIDE_TIME = 0.3f // s
+		private const val PLANTED_MAX_HIP_SHIFT = 0.06f // m
+
+		// Two feet side by side on the floor can't be closer than this
+		private const val PLANTED_FEET_MIN_GAP = 0.1f // m
 
 		// Seated, a foot slid on the floor (without lifting it) doesn't tilt
 		// or shake: it is seen by the leg changing shape, the foot moving
@@ -180,9 +188,14 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		var pushTime = 0f
 		var offset = Vector3.NULL
 		var previousRotation: Quaternion? = null
+		var onFloor = false
 	}
 	private val leftImuLock = ImuFootLock()
 	private val rightImuLock = ImuFootLock()
+
+	/** SlimeVR Mod: both feet held flat on the floor */
+	val feetPlanted: Boolean
+		get() = leftImuLock.locked && leftImuLock.onFloor && rightImuLock.locked && rightImuLock.onFloor
 
 	// config
 	private var config: LegTweaksConfig? = null
@@ -616,6 +629,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		val holdFeet = isPelvisUpright()
 
 		val leftOld = leftFootPosition
+		val rightOld = rightFootPosition
 		val leftKneeling = isKneeling(leftKneePosition, leftFootPosition)
 		leftFootPosition = imuLockFoot(
 			leftImuLock,
@@ -626,10 +640,10 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 			(leftKneeling && !lapDance) || !holdFeet,
 			isSeated(skeleton.leftUpperLegBone, skeleton.leftLowerLegBone),
 			leftFootPosition - hipPosition,
+			rightOld.y,
 		)
 		leftKneePosition += kneeShift(leftFootPosition - leftOld, leftKneeling)
 
-		val rightOld = rightFootPosition
 		val rightKneeling = isKneeling(rightKneePosition, rightFootPosition)
 		rightFootPosition = imuLockFoot(
 			rightImuLock,
@@ -640,8 +654,36 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 			(rightKneeling && !lapDance) || !holdFeet,
 			isSeated(skeleton.rightUpperLegBone, skeleton.rightLowerLegBone),
 			rightFootPosition - hipPosition,
+			leftOld.y,
 		)
 		rightKneePosition += kneeShift(rightFootPosition - rightOld, rightKneeling)
+
+		// Both feet brought up or down together: it's the whole body that was too
+		// low or too high, so the hips follow instead of the legs bending
+		val left = leftFootPosition.y - leftOld.y
+		val right = rightFootPosition.y - rightOld.y
+		if (left * right > 0f) {
+			val shift = sign(left) * min(min(abs(left), abs(right)), PLANTED_MAX_HIP_SHIFT)
+			hipPosition += Vector3(0f, shift, 0f)
+		}
+
+		if (feetPlanted) keepFeetApart(1f - exp(-dt / PLANTED_GLIDE_TIME))
+	}
+
+	/**
+	 * SlimeVR Mod: planted feet side by side don't stick together or go through
+	 * each other. Legs crossed on purpose (one foot well past the other) stay.
+	 */
+	private fun keepFeetApart(share: Float) {
+		val toLeft = isolateYaw(skeleton.hipBone.getGlobalRotation() * skeleton.hipBone.rotationOffset.inv()).sandwich(-Vector3.POS_X)
+		val gap = leftImuLock.lockPosition - rightImuLock.lockPosition
+		val sideways = gap dot toLeft
+		val ahead = gap - toLeft * sideways
+		if (sideways >= PLANTED_FEET_MIN_GAP || sideways < -PLANTED_FEET_MIN_GAP / 2f) return
+		if (ahead.x * ahead.x + ahead.z * ahead.z > PLANTED_FEET_MIN_GAP * PLANTED_FEET_MIN_GAP) return
+		val push = toLeft * ((PLANTED_FEET_MIN_GAP - sideways) / 2f * share)
+		leftImuLock.lockPosition += push
+		rightImuLock.lockPosition -= push
 	}
 
 	/**
@@ -653,7 +695,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 	private fun kneeShift(footShift: Vector3, kneeling: Boolean): Vector3 = if (lapDance && kneeling) {
 		footShift
 	} else {
-		Vector3(0f, footShift.y * IMU_LOCK_KNEE_WEIGHT, 0f)
+		Vector3(0f, footShift.y, 0f)
 	}
 
 	/**
@@ -683,7 +725,10 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 			shinDir.y / shinDir.len() < -SEATED_SHIN_UPRIGHT
 	}
 
-	/** [leg] is the foot from the hips, before any correction */
+	/**
+	 * [leg] is the foot from the hips, before any correction, and [otherHeight]
+	 * the computed height of the other foot
+	 */
 	private fun imuLockFoot(
 		state: ImuFootLock,
 		position: Vector3,
@@ -693,6 +738,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		kneeling: Boolean,
 		seated: Boolean,
 		leg: Vector3,
+		otherHeight: Float,
 	): Vector3 {
 		// Some firmwares send the acceleration with gravity, some without
 		val accel = acceleration.len().let { if (it > 5f) abs(it - 9.81f) else it }
@@ -718,13 +764,14 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		val moving = kneeling ||
 			sliding ||
 			state.pushTime >= IMU_UNLOCK_PUSH_TIME ||
-			(state.locked && (slid || tiltBetween(state.lockRotation, rotation) > IMU_UNLOCK_TILT))
+			(state.locked && (slid || lifted(state.lockRotation, rotation)))
 		val drift = state.lockPosition - position
 		val drifted = drift.x * drift.x + drift.z * drift.z > IMU_LOCK_MAX_DRIFT * IMU_LOCK_MAX_DRIFT ||
-			abs(drift.y) > IMU_LOCK_MAX_HEIGHT
+			abs(drift.y) > IMU_LOCK_MAX_HEIGHT ||
+			position.y - otherHeight > IMU_LOCK_MAX_HEIGHT
 		val nearTracker = state.offset.x * state.offset.x + state.offset.z * state.offset.z <
 			IMU_RELOCK_MAX_OFFSET * IMU_RELOCK_MAX_OFFSET &&
-			abs(state.offset.y) < IMU_LOCK_MAX_HEIGHT / 2f
+			abs(state.offset.y) < IMU_LOCK_MAX_HEIGHT
 
 		if (state.locked && (moving || drifted)) {
 			state.locked = false
@@ -742,6 +789,16 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 			state.lockLeg = leg
 		}
 
+		val toeTilt = computeUnitVector(rotation).y
+		state.onFloor = abs(toeTilt) < PLANTED_MAX_TOE_TILT &&
+			position.y - otherHeight < PLANTED_MAX_ABOVE_OTHER &&
+			abs(position.y - floorLevel) < IMU_LOCK_MAX_HEIGHT
+		if (state.locked) {
+			val height = if (state.onFloor) floorLevel + footLength * max(toeTilt, 0f) else position.y
+			val glide = (height - state.lockPosition.y) * (1f - exp(-dt / PLANTED_GLIDE_TIME))
+			state.lockPosition += Vector3(0f, glide, 0f)
+		}
+
 		val corrected = if (state.locked) {
 			state.lockPosition
 		} else {
@@ -750,6 +807,13 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		state.offset = corrected - position
 		return corrected
 	}
+
+	/**
+	 * SlimeVR Mod: the foot tilted away from how it was planted. Getting flatter
+	 * isn't lifting: the heels coming down when getting up from a squat.
+	 */
+	private fun lifted(planted: Quaternion, now: Quaternion): Boolean = tiltBetween(planted, now) > IMU_UNLOCK_TILT &&
+		now.sandwich(Vector3.POS_Y).y < planted.sandwich(Vector3.POS_Y).y
 
 	/**
 	 * SlimeVR Mod: angle between two rotations, without the turn around the

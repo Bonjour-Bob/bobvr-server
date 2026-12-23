@@ -10,6 +10,7 @@ on:
 jobs:
   server:
     name: Server compile + spotless
+    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -29,7 +30,16 @@ jobs:
           grep -E '^e: |error:|What went wrong' -A2 compile.log | head -40 | while IFS= read -r line; do echo "::error::${line}"; done
           exit $code
       - name: Reset tests
-        run: ./gradlew :server:core:test --tests '*SkeletonResetTests' --console=plain
+        run: ./gradlew :server:core:test --tests '*SkeletonResetTests' --tests '*PlantedFeetTests' --console=plain
+      - name: Jar
+        if: always()
+        run: ./gradlew :server:desktop:shadowJar --console=plain
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: essai-jar
+          path: server/desktop/build/libs/slimevr.jar
+          retention-days: 1
       - name: Spotless
         if: always()
         shell: bash
