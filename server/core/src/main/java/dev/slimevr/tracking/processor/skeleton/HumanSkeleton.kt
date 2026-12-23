@@ -2230,8 +2230,10 @@ class HumanSkeleton(
 			tracker?.let { (it.getAdjustedRotationForceStayAligned().sandwich(NEG_Y) dot toLeft) * bone.length } ?: 0f
 		}
 		val gap = (leftUpperLegBone.getPosition() - rightUpperLegBone.getPosition()).len() +
-			sideways(leftUpperLegTracker, leftUpperLegBone) + sideways(leftLowerLegTracker, leftLowerLegBone) -
-			sideways(rightUpperLegTracker, rightUpperLegBone) - sideways(rightLowerLegTracker, rightLowerLegBone)
+			sideways(leftUpperLegTracker, leftUpperLegBone) +
+			sideways(leftLowerLegTracker, leftLowerLegBone) -
+			sideways(rightUpperLegTracker, rightUpperLegBone) -
+			sideways(rightLowerLegTracker, rightLowerLegBone)
 		val legLength = leftUpperLegBone.length + leftLowerLegBone.length
 		stanceSpread = ((STANCE_MIN_GAP - gap) / 2f / legLength).coerceIn(0f, STANCE_SPREAD_MAX)
 		LogManager.info("[HumanSkeleton] Stance: feet ${"%.0f".format(gap * 100f)} cm apart, legs opened by ${"%.1f".format(Math.toDegrees(stanceSpread.toDouble()))} deg each")
