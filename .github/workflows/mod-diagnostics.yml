@@ -29,7 +29,7 @@ jobs:
           grep -E '^e: |error:|What went wrong' -A2 compile.log | head -40 | while IFS= read -r line; do echo "::error::${line}"; done
           exit $code
       - name: Reset tests
-        run: ./gradlew :server:core:test --tests '*SkeletonResetTests' --console=plain
+        run: ./gradlew :server:core:test --tests '*SkeletonResetTests' --tests '*PlantedFeetTests' --console=plain
       - name: Spotless
         if: always()
         shell: bash

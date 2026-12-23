@@ -99,6 +99,26 @@ class SkeletonResetTests {
 	}
 
 	@Test
+	fun testStandingYawResetKeepsNaturalToeOut() {
+		val trackers = TestTrackerSet()
+		val hpm = HumanPoseManager(trackers.allL)
+		hpm.resetTrackersFull(resetSource)
+
+		// Left leg turned out 20 deg, right thigh out 5 deg, right shin turned in
+		val yaws = mapOf(trackers.leftThigh to 20f, trackers.leftCalf to 20f, trackers.rightThigh to -5f, trackers.rightCalf to 12f)
+		for ((tracker, deg) in yaws) {
+			tracker.setRotation(EulerAngles(EulerOrder.YZX, 0f, deg * FastMath.DEG_TO_RAD, 0f).toQuaternion())
+		}
+		hpm.resetTrackersYaw(resetSource)
+
+		val expected = mapOf(trackers.leftThigh to 8f, trackers.leftCalf to 8f, trackers.rightThigh to -5f, trackers.rightCalf to 0f)
+		for ((tracker, deg) in expected) {
+			val yaw = tracker.getRotation().toEulerAngles(EulerOrder.YZX).y
+			assertAnglesApproxEqual(deg * FastMath.DEG_TO_RAD, yaw, "\"${tracker.name}\" has the wrong yaw.")
+		}
+	}
+
+	@Test
 	fun testSkeletonMountReset() {
 		val trackers = TestTrackerSet()
 

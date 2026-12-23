@@ -126,24 +126,42 @@ function getBoneList(object: Object3D): Bone[] {
   return boneList;
 }
 
-// SlimeVR Mod : le coude est le bout du bras. Avec les bras depuis les
-// manettes, BOBvr envoie l'avant-bras du poignet vers le coude, et la vue
-// traçait un trait droit de l'épaule au poignet, sans coude.
 const UPPER_ARM_OF: Partial<Record<BodyPart, BodyPart>> = {
   [BodyPart.LEFT_LOWER_ARM]: BodyPart.LEFT_UPPER_ARM,
   [BodyPart.RIGHT_LOWER_ARM]: BodyPart.RIGHT_UPPER_ARM,
 };
+const LOWER_ARM_OF: Partial<Record<BodyPart, BodyPart>> = {
+  [BodyPart.LEFT_HAND]: BodyPart.LEFT_LOWER_ARM,
+  [BodyPart.RIGHT_HAND]: BodyPart.RIGHT_LOWER_ARM,
+};
+
+function tailPosition(bone: BoneT): Vector3 {
+  return new Vector3(0, -bone.boneLength, 0)
+    .applyQuaternion(QuaternionFromQuatT(bone.rotationG).normalize())
+    .add(Vector3FromVec3fT(bone.headPositionG));
+}
+
+// SlimeVR Mod : avec les bras depuis les manettes, BOBvr envoie la main et
+// l'avant-bras à l'envers (manette → poignet → coude) et les doigts partent du
+// poignet. La vue les remet dans le bon sens : le coude au bout du bras, la
+// main du poignet vers la manette, les doigts au bout de la main.
 function headPosition(bones: Map<BodyPart, BoneT>, bone: BoneT): Vector3 {
+  const head = Vector3FromVec3fT(bone.headPositionG);
   const upperPart = UPPER_ARM_OF[bone.bodyPart];
-  const upper = upperPart === undefined ? undefined : bones.get(upperPart);
-  if (upper?.headPositionG && upper.rotationG) {
-    return Vector3FromVec3fT(upper.headPositionG).add(
-      new Vector3(0, -upper.boneLength, 0).applyQuaternion(
-        QuaternionFromQuatT(upper.rotationG).normalize()
-      )
-    );
-  }
-  return Vector3FromVec3fT(bone.headPositionG);
+  const upper = upperPart && bones.get(upperPart);
+  if (upper) return tailPosition(upper);
+
+  let part: BodyPart | null = bone.bodyPart;
+  while (part && !LOWER_ARM_OF[part]) part = BoneKind.parent(part);
+  const lowerPart = part && LOWER_ARM_OF[part];
+  const hand = part && bones.get(part);
+  const lower = lowerPart && bones.get(lowerPart);
+  if (!hand || !lower) return head;
+  const wrist = Vector3FromVec3fT(lower.headPositionG);
+  const palm = Vector3FromVec3fT(hand.headPositionG);
+  // Dans le bon sens, l'avant-bras finit là où la main commence
+  if (tailPosition(lower).distanceTo(palm) < 0.01) return head;
+  return bone === hand ? wrist : head.add(palm.sub(wrist));
 }
 
 export class BoneKind extends Bone {
