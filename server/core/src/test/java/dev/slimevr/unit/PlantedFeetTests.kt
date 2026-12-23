@@ -34,9 +34,9 @@ class PlantedFeetTests {
 		// Thigh bend (deg) over time, the feet stay under the hips
 		fun bend(time: Float) = when {
 			time < 0.3f -> 0f
-			time < 1.3f -> 70f * (time - 0.3f)
-			time < 6f -> 70f
-			else -> 70f * (1f - (time - 6f) / 0.35f).coerceAtLeast(0f)
+			time < 1.3f -> 50f * (time - 0.3f)
+			time < 6f -> 50f
+			else -> 50f * (1f - (time - 6f) / 0.35f).coerceAtLeast(0f)
 		} * FastMath.DEG_TO_RAD
 		fun shin(thigh: Float) = asin(sin(thigh) * thighLength / shinLength)
 

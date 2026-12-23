@@ -116,6 +116,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		// is ahead of the trackers) or looking down, so the foot glides to the
 		// floor and stays there. Otherwise (step, tiptoes) it follows its height.
 		private const val IMU_LOCK_MAX_HEIGHT = 0.15f // m from the computed height
+		private const val PLANTED_MAX_HEIGHT = 0.25f // m, for a foot already planted
 		private const val PLANTED_MAX_TOE_TILT = 0.3f // foot tilted under ~17 deg
 		private const val PLANTED_MAX_ABOVE_OTHER = 0.08f // m, higher than the other foot: on something
 		private const val PLANTED_GLIDE_TIME = 0.3f // s
@@ -766,8 +767,10 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 			state.pushTime >= IMU_UNLOCK_PUSH_TIME ||
 			(state.locked && (slid || lifted(state.lockRotation, rotation)))
 		val drift = state.lockPosition - position
+		// Seated, a foot can really be lifted while staying flat
+		val maxHeight = if (state.onFloor && !seated) PLANTED_MAX_HEIGHT else IMU_LOCK_MAX_HEIGHT
 		val drifted = drift.x * drift.x + drift.z * drift.z > IMU_LOCK_MAX_DRIFT * IMU_LOCK_MAX_DRIFT ||
-			abs(drift.y) > IMU_LOCK_MAX_HEIGHT ||
+			abs(drift.y) > maxHeight ||
 			position.y - otherHeight > IMU_LOCK_MAX_HEIGHT
 		val nearTracker = state.offset.x * state.offset.x + state.offset.z * state.offset.z <
 			IMU_RELOCK_MAX_OFFSET * IMU_RELOCK_MAX_OFFSET &&
@@ -792,7 +795,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		val toeTilt = computeUnitVector(rotation).y
 		state.onFloor = abs(toeTilt) < PLANTED_MAX_TOE_TILT &&
 			position.y - otherHeight < PLANTED_MAX_ABOVE_OTHER &&
-			abs(position.y - floorLevel) < IMU_LOCK_MAX_HEIGHT
+			abs(position.y - floorLevel) < if (state.locked) maxHeight else IMU_LOCK_MAX_HEIGHT
 		if (state.locked) {
 			val height = if (state.onFloor) floorLevel + footLength * max(toeTilt, 0f) else position.y
 			val glide = (height - state.lockPosition.y) * (1f - exp(-dt / PLANTED_GLIDE_TIME))

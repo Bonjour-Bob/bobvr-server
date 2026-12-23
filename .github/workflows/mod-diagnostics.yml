@@ -31,15 +31,9 @@ jobs:
           exit $code
       - name: Reset tests
         run: ./gradlew :server:core:test --tests '*SkeletonResetTests' --tests '*PlantedFeetTests' --console=plain
-      - name: Jar
+      - name: Resultats
         if: always()
-        run: ./gradlew :server:desktop:shadowJar --console=plain
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: essai-jar
-          path: server/desktop/build/libs/slimevr.jar
-          retention-days: 1
+        run: grep -h -A1 "<failure\|<testcase" server/core/build/test-results/test/*.xml | cut -c1-300
       - name: Spotless
         if: always()
         shell: bash
