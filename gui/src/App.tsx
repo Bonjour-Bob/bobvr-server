@@ -225,7 +225,7 @@ function StartupSound() {
         ? await loadStartupSound().catch(() => undefined)
         : undefined;
       if (closed) return;
-      stop = await playStartupSound(file);
+      stop = await playStartupSound(config.startupSoundVolume, file);
       if (closed) stop();
     };
     play().catch(() => {

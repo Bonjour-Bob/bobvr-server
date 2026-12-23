@@ -739,6 +739,7 @@ settings-general-interface-show-navbar-onboarding-label = Afficher « { navbar-
 settings-general-interface-startup_sound = Son de démarrage
 settings-general-interface-startup_sound-description = Le son joué quand BOBvr se lance. Choisis ton propre fichier (10 secondes au maximum), ou retire-le avec la croix pour retrouver la musique de Bob.
 settings-general-interface-startup_sound-label = Jouer un son au démarrage
+settings-general-interface-startup_sound-volume = Volume du son de démarrage
 settings-general-interface-startup_sound-file = Dépose ton son ici, ou <u>choisis un fichier</u>
 settings-general-interface-startup_sound-error = Ce fichier ne peut pas être lu. Essaie un MP3, WAV ou OGG.
 settings-general-interface-lang = Langue

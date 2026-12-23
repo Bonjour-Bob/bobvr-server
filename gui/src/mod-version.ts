@@ -14,12 +14,12 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
   {
     version: '0.9.4.1',
     changes: [
+      'Double tape debout ou assise : tes pieds et tes jambes gardent leur ouverture naturelle (jusqu’à 35°) au lieu d’être refermés, et « Garder Aligné » ne les referme plus petit à petit. Si tes pieds sont trop proches au moment de la double tape debout, BOBvr écarte un peu les deux jambes, aussi dans la vue 3D.',
+      'Vue 3D : les mains sont un simple trait au bout du bras, sans les doigts.',
+      'Son de démarrage : tu peux régler le volume (tu l’entends en le changeant).',
       'Pieds posés : un pied posé à plat reste au sol. S’accroupir puis se relever vite, bouger les hanches genoux fléchis ou regarder vers le bas ne le fait plus décoller ni bouger, et c’est le corps qui suit au lieu des jambes qui se plient.',
       'Jambes à la même hauteur debout : après un accroupi, chaque pied gardait la hauteur où il s’était bloqué (jusqu’à 6 cm d’un côté). Allongée sur le dos ou le ventre, les deux jambes posées sont aussi remises à la même hauteur.',
       'Genoux à la même hauteur : dès que tu es assise ou accroupie avec les deux pieds à plat, BOBvr mesure l’écart entre tes deux cuisses et le corrige en quelques secondes, tout seul et à chaque fois. Debout, rien n’est ajouté.',
-      'Double tape debout : les pieds gardent une petite ouverture naturelle (8° au plus) au lieu d’être mis tout droits, ce qui les faisait rentrer l’un dans l’autre ensuite. Deux pieds posés côte à côte ne se collent plus et ne se traversent plus.',
-      'Vue 3D : les mains sont dans le bon sens, avec les doigts au bout (ils partaient du poignet).',
-      'Double tape assise sur une chaise : les jambes ne se collent plus. Elles reprennent l’écart de ta pose assise enregistrée (celle de la calibration complète). Debout et allongée, rien ne change.',
       'Onglet BOBvr dans le menu de SteamVR : beaucoup plus fluide (il était limité à 20 images par seconde).',
       'Sous la vue 3D : il reste le mode danse et le mode OG. Le mode lap dance est retiré (s’il était allumé, tes réglages d’avant reviennent tout seuls).',
       'Son de démarrage : tu peux le couper ou mettre le tien (Réglages > Interface > Apparence).',

@@ -720,6 +720,7 @@ settings-general-interface-show-navbar-onboarding-label = Show "{ navbar-onboard
 settings-general-interface-startup_sound = Startup sound
 settings-general-interface-startup_sound-description = The sound played when BOBvr starts. Pick your own file (10 seconds at most), or remove it with the cross to get Bob's music back.
 settings-general-interface-startup_sound-label = Play a sound on startup
+settings-general-interface-startup_sound-volume = Startup sound volume
 settings-general-interface-startup_sound-file = Drop your sound here, or <u>browse</u>
 settings-general-interface-startup_sound-error = This file can't be played. Try an MP3, WAV or OGG.
 settings-general-interface-lang = Select language

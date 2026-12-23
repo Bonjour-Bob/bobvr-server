@@ -8,6 +8,7 @@ import dev.slimevr.unit.TrackerTestUtils.quatApproxEqual
 import io.github.axisangles.ktmath.EulerAngles
 import io.github.axisangles.ktmath.EulerOrder
 import io.github.axisangles.ktmath.Quaternion
+import io.github.axisangles.ktmath.Vector3
 import org.junit.jupiter.api.Test
 
 class SkeletonResetTests {
@@ -73,12 +74,12 @@ class SkeletonResetTests {
 			lowerLegAngleInDeg = -4f
 		}
 
-		// On a chair, every tracker drifted by a different amount
+		// On a chair, every tracker turned by a different amount, torso included
 		for ((i, tracker) in trackers.set.withIndex()) {
 			val thigh = tracker == trackers.leftThigh || tracker == trackers.rightThigh
 			// Negative: the default mounting is on the back of the leg
 			val pitch = if (thigh) -FastMath.HALF_PI else 0f
-			tracker.setRotation(EulerAngles(EulerOrder.YZX, pitch, 0.2f * i, 0f).toQuaternion())
+			tracker.setRotation(EulerAngles(EulerOrder.YZX, pitch, 1f + 0.4f * i, 0f).toQuaternion())
 		}
 		val headYaw = 0.5f
 		trackers.head.setRotation(EulerAngles(EulerOrder.YZX, 0f, headYaw, 0f).toQuaternion())
@@ -89,8 +90,9 @@ class SkeletonResetTests {
 			trackers.hip to 0f,
 			trackers.leftThigh to 9f,
 			trackers.rightThigh to -9f,
-			trackers.leftCalf to -4f,
-			trackers.rightCalf to 4f,
+			// Never turned in
+			trackers.leftCalf to 0f,
+			trackers.rightCalf to 0f,
 		)
 		for ((tracker, deg) in expected) {
 			val yaw = tracker.getRotation().toEulerAngles(EulerOrder.YZX).y
@@ -104,18 +106,45 @@ class SkeletonResetTests {
 		val hpm = HumanPoseManager(trackers.allL)
 		hpm.resetTrackersFull(resetSource)
 
-		// Left leg turned out 20 deg, right thigh out 5 deg, right shin turned in
-		val yaws = mapOf(trackers.leftThigh to 20f, trackers.leftCalf to 20f, trackers.rightThigh to -5f, trackers.rightCalf to 12f)
+		// Left thigh turned out 20 deg, left shin out way too far, right thigh out
+		// 5 deg, right shin turned in
+		val yaws = mapOf(trackers.leftThigh to 20f, trackers.leftCalf to 70f, trackers.rightThigh to -5f, trackers.rightCalf to 12f)
 		for ((tracker, deg) in yaws) {
 			tracker.setRotation(EulerAngles(EulerOrder.YZX, 0f, deg * FastMath.DEG_TO_RAD, 0f).toQuaternion())
 		}
 		hpm.resetTrackersYaw(resetSource)
 
-		val expected = mapOf(trackers.leftThigh to 8f, trackers.leftCalf to 8f, trackers.rightThigh to -5f, trackers.rightCalf to 0f)
+		val expected = mapOf(trackers.leftThigh to 20f, trackers.leftCalf to 0f, trackers.rightThigh to -5f, trackers.rightCalf to 0f)
 		for ((tracker, deg) in expected) {
 			val yaw = tracker.getRotation().toEulerAngles(EulerOrder.YZX).y
 			assertAnglesApproxEqual(deg * FastMath.DEG_TO_RAD, yaw, "\"${tracker.name}\" has the wrong yaw.")
 		}
+	}
+
+	@Test
+	fun testStandingYawResetOpensLegs() {
+		val trackers = TestTrackerSet()
+		val hpm = HumanPoseManager(trackers.allL)
+		trackers.head.position = Vector3(0f, 1.6f, 0f)
+		hpm.resetTrackersFull(resetSource)
+		hpm.update()
+		val feetGap = {
+			hpm.update()
+			hpm.skeleton.rightFootBone.getPosition().x - hpm.skeleton.leftFootBone.getPosition().x
+		}
+		val wide = feetGap()
+
+		// Both legs leaning in by 8 deg
+		val lean = Quaternion.rotationAroundZAxis(8f * FastMath.DEG_TO_RAD)
+		val toRight = if (lean.sandwich(-Vector3.POS_Y).x > 0f) lean else lean.inv()
+		// The default mounting is on the back of the leg: roll inverted
+		for (tracker in listOf(trackers.leftThigh, trackers.leftCalf)) tracker.setRotation(toRight.inv())
+		for (tracker in listOf(trackers.rightThigh, trackers.rightCalf)) tracker.setRotation(toRight)
+		val closed = feetGap()
+		assert(closed < wide - 0.1f) { "Legs should lean in: $closed m instead of $wide m" }
+		hpm.resetTrackersYaw(resetSource)
+		val opened = feetGap()
+		assert(opened > 0.18f && opened < 0.22f) { "Feet $opened m apart after the reset, $closed m before" }
 	}
 
 	@Test
