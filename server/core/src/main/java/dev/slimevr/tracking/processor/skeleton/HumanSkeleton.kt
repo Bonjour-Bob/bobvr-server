@@ -53,8 +53,12 @@ private const val KNEE_LEVEL_MAX_FEET_GAP = 0.1f // m
 private const val LYING_LEG_RAISED_START = 0.2f // leg raised more than ~12 deg: on purpose
 private const val LYING_LEG_RAISED_FULL = 0.35f // ~20 deg
 
-// SlimeVR Mod: feet naturally turned out, kept by a standing yaw reset
-private const val STANDING_TOE_OUT_MAX = 8f // deg
+// SlimeVR Mod: legs kept turned out and apart by a yaw reset, see naturalLegYaw
+// and measureStance
+private const val LEG_TURNED_OUT_MAX = 35f // deg
+private const val TORSO_ALIGNED_MAX = 45f // deg
+private const val STANCE_MIN_GAP = 0.2f // m between the ankles
+private const val STANCE_SPREAD_MAX = 0.17f // rad (~10 deg)
 
 // SlimeVR Mod: how much the hip joints (and so the knees) follow the pelvis
 private const val PELVIS_TILT_ON_LEGS = 0.3f // part of the pelvis tilt / sway
@@ -714,6 +718,7 @@ class HumanSkeleton(
 		if (modCorrections && !legTweaks.lapDance && hasKneeTrackers) {
 			levelKnees()
 			levelLyingLegs()
+			spreadLegs()
 		}
 
 		// Left arm
@@ -2143,6 +2148,7 @@ class HumanSkeleton(
 		shinFloorCalibrateFrames = 5
 		legTweaks.resetBuffer()
 		kneeLevel = 0f
+		stanceSpread = 0f
 		localizer.reset()
 		ikSolver.resetOffsets()
 		LogManager.info("[HumanSkeleton] Reset: full ($resetSourceName)")
@@ -2151,19 +2157,12 @@ class HumanSkeleton(
 	@VRServerThread
 	@JvmOverloads
 	fun resetTrackersYaw(resetSourceName: String?, bodyParts: List<Int> = TrackerUtils.allBodyPartsButFingers) {
-		// SlimeVR Mod: on a chair, legs all facing straight ahead look stuck
-		// together, so they get the spread of the recorded sitting pose instead.
+		// SlimeVR Mod: standing or on a chair, legs all facing straight ahead look
+		// stuck together, and feet really turned out turn in as soon as they move.
 		val playerPose = PlayerPose.ofTrackers(trackerSkeleton)
-		val sittingPose = playerPose
-			.takeIf { it == PlayerPose.SITTING_IN_CHAIR }
-			?.let { RelaxedPose.forPose(it, stayAlignedConfig) }
-		// Standing, legs turned out like most people's were made straight, so
-		// they turned in and the feet crossed as soon as they were straight.
-		val legYaw = if (modCorrections && playerPose == PlayerPose.STANDING) {
-			standingToeOut()
-		} else {
-			trackersToReset.filterNotNull().associateWith { sittingLegYaw(it.trackerPosition, sittingPose) }
-		}
+		val upright = modCorrections && (playerPose == PlayerPose.STANDING || playerPose == PlayerPose.SITTING_IN_CHAIR)
+		val legYaw = if (upright) naturalLegYaw(RelaxedPose.forPose(playerPose, stayAlignedConfig)) else emptyMap()
+		val out = legYaw.entries.joinToString { (tracker, yaw) -> "${tracker.trackerPosition} ${"%.0f".format(yaw)}" }
 
 		// Resets the yaw of the trackers with the head as reference.
 		var referenceRotation = IDENTITY
@@ -2179,50 +2178,75 @@ class HumanSkeleton(
 		for (tracker in trackersToReset) {
 			// Only reset if tracker allowReset
 			if (tracker != null && tracker.allowReset && (bodyParts.isEmpty() || bodyParts.contains(tracker.trackerPosition?.bodyPart))) {
-				tracker.resetsHandler.resetYaw((legYaw[tracker] ?: IDENTITY) * referenceRotation)
+				tracker.resetsHandler.resetYaw(Quaternion.rotationAroundYAxis(Angle.ofDeg(legYaw[tracker] ?: 0f).toRad()) * referenceRotation)
 			}
 		}
 		legTweaks.resetBuffer()
-		LogManager.info("[HumanSkeleton] Reset: yaw ($resetSourceName)${if (sittingPose != null) ", sitting: $sittingPose" else ""}")
+		if (upright && playerPose == PlayerPose.STANDING) measureStance()
+		LogManager.info("[HumanSkeleton] Reset: yaw ($resetSourceName), $playerPose, legs kept at: $out")
 	}
 
 	/**
-	 * How far each leg tracker points outwards from the hips, up to
-	 * [STANDING_TOE_OUT_MAX]. Turned in is never natural: straight ahead.
+	 * How far (deg) each leg points outwards from the hips after a yaw reset (left
+	 * is positive). Feet and legs turned out are natural (20 to 30 deg on real
+	 * logs, when the torso only drifted by a few): that's kept. Turned in, or
+	 * out too far, is drift: back to [relaxedPose].
 	 */
-	private fun standingToeOut(): Map<Tracker, Quaternion> {
-		val hipYaw = trackerYaw(hipTracker ?: return emptyMap())
-		val turnedOut = { tracker: Tracker?, side: Float ->
+	private fun naturalLegYaw(relaxedPose: RelaxedPose?): Map<Tracker, Float> {
+		val hip = hipTracker?.let { trackerYaw(it) }
+		val head = headTracker?.let { trackerYaw(it) }
+		// Not aligned at all yet: nothing to keep
+		val aligned = hip != null && head != null && abs((hip - head).toDeg()) < TORSO_ALIGNED_MAX
+		val turnedOut = { tracker: Tracker?, side: Float, relaxed: Angle? ->
 			tracker?.let {
-				val out = ((trackerYaw(it) - hipYaw).toDeg() * side).coerceIn(0f, STANDING_TOE_OUT_MAX)
-				it to Quaternion.rotationAroundYAxis(Angle.ofDeg(out * side).toRad())
+				val rest = max(relaxed?.toDeg() ?: 0f, 0f)
+				val now = if (aligned) (trackerYaw(it) - hip!!).toDeg() * side else rest
+				val out = if (now in rest..LEG_TURNED_OUT_MAX) now else rest
+				it to out * side
 			}
 		}
 		return listOfNotNull(
-			turnedOut(leftUpperLegTracker, 1f),
-			turnedOut(leftLowerLegTracker, 1f),
-			turnedOut(leftFootTracker, 1f),
-			turnedOut(rightUpperLegTracker, -1f),
-			turnedOut(rightLowerLegTracker, -1f),
-			turnedOut(rightFootTracker, -1f),
+			turnedOut(leftUpperLegTracker, 1f, relaxedPose?.upperLeg),
+			turnedOut(leftLowerLegTracker, 1f, relaxedPose?.lowerLeg),
+			turnedOut(leftFootTracker, 1f, relaxedPose?.foot),
+			turnedOut(rightUpperLegTracker, -1f, relaxedPose?.upperLeg),
+			turnedOut(rightLowerLegTracker, -1f, relaxedPose?.lowerLeg),
+			turnedOut(rightFootTracker, -1f, relaxedPose?.foot),
 		).toMap()
 	}
 
+	// SlimeVR Mod: how much each leg is opened (rad), see measureStance
+	private var stanceSpread = 0f
+
 	/**
-	 * How far a leg points outwards in the recorded sitting pose (left is positive).
+	 * SlimeVR Mod: legs calibrated with the feet wide apart lean in when standing
+	 * normally, down to feet going through each other. A standing yaw reset opens
+	 * both legs by what's missing.
 	 */
-	private fun sittingLegYaw(position: TrackerPosition?, pose: RelaxedPose?): Quaternion {
-		if (pose == null) return IDENTITY
-		val yaw = when (position) {
-			TrackerPosition.LEFT_UPPER_LEG -> pose.upperLeg
-			TrackerPosition.RIGHT_UPPER_LEG -> -pose.upperLeg
-			TrackerPosition.LEFT_LOWER_LEG -> pose.lowerLeg
-			TrackerPosition.RIGHT_LOWER_LEG -> -pose.lowerLeg
-			TrackerPosition.LEFT_FOOT -> pose.foot
-			TrackerPosition.RIGHT_FOOT -> -pose.foot
-			else -> return IDENTITY
+	private fun measureStance() {
+		val hip = hipTracker ?: return
+		val toLeft = Quaternion.rotationAroundYAxis(trackerYaw(hip).toRad()).sandwich(-Vector3.POS_X)
+		val sideways = { tracker: Tracker?, bone: Bone ->
+			tracker?.let { (it.getAdjustedRotationForceStayAligned().sandwich(NEG_Y) dot toLeft) * bone.length } ?: 0f
 		}
-		return Quaternion.rotationAroundYAxis(yaw.toRad())
+		val gap = (leftUpperLegBone.getPosition() - rightUpperLegBone.getPosition()).len() +
+			sideways(leftUpperLegTracker, leftUpperLegBone) + sideways(leftLowerLegTracker, leftLowerLegBone) -
+			sideways(rightUpperLegTracker, rightUpperLegBone) - sideways(rightLowerLegTracker, rightLowerLegBone)
+		val legLength = leftUpperLegBone.length + leftLowerLegBone.length
+		stanceSpread = ((STANCE_MIN_GAP - gap) / 2f / legLength).coerceIn(0f, STANCE_SPREAD_MAX)
+		LogManager.info("[HumanSkeleton] Stance: feet ${"%.0f".format(gap * 100f)} cm apart, legs opened by ${"%.1f".format(Math.toDegrees(stanceSpread.toDouble()))} deg each")
+	}
+
+	private fun spreadLegs() {
+		if (stanceSpread == 0f) return
+		val forward = hipBone.getLocalRotation().sandwich(Vector3(0f, 0f, -1f))
+		val left = Quaternion.fromRotationVector(forward * stanceSpread)
+		for (bone in listOf(leftUpperLegBone, leftKneeTrackerBone, leftLowerLegBone)) {
+			bone.setRotationRaw(left * bone.getLocalRotation())
+		}
+		for (bone in listOf(rightUpperLegBone, rightKneeTrackerBone, rightLowerLegBone)) {
+			bone.setRotationRaw(left.inv() * bone.getLocalRotation())
+		}
 	}
 
 	/**

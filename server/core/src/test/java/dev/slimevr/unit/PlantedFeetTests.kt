@@ -37,7 +37,8 @@ class PlantedFeetTests {
 			time < 1.3f -> 50f * (time - 0.3f)
 			time < 6f -> 50f
 			else -> 50f * (1f - (time - 6f) / 0.35f).coerceAtLeast(0f)
-		} * FastMath.DEG_TO_RAD
+		} *
+			FastMath.DEG_TO_RAD
 		fun shin(thigh: Float) = asin(sin(thigh) * thighLength / shinLength)
 
 		val computed = listOf(TrackerRole.LEFT_FOOT, TrackerRole.RIGHT_FOOT, TrackerRole.LEFT_KNEE, TrackerRole.RIGHT_KNEE).map { hpm.getComputedTracker(it) }

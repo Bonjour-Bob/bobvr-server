@@ -126,24 +126,38 @@ function getBoneList(object: Object3D): Bone[] {
   return boneList;
 }
 
-// SlimeVR Mod : le coude est le bout du bras. Avec les bras depuis les
-// manettes, BOBvr envoie l'avant-bras du poignet vers le coude, et la vue
-// traçait un trait droit de l'épaule au poignet, sans coude.
 const UPPER_ARM_OF: Partial<Record<BodyPart, BodyPart>> = {
   [BodyPart.LEFT_LOWER_ARM]: BodyPart.LEFT_UPPER_ARM,
   [BodyPart.RIGHT_LOWER_ARM]: BodyPart.RIGHT_UPPER_ARM,
 };
+const HAND_LENGTH = 0.08;
+const LOWER_ARM_OF: Partial<Record<BodyPart, BodyPart>> = {
+  [BodyPart.LEFT_HAND]: BodyPart.LEFT_LOWER_ARM,
+  [BodyPart.RIGHT_HAND]: BodyPart.RIGHT_LOWER_ARM,
+};
+
+function tailPosition(bone: BoneT): Vector3 {
+  return new Vector3(0, -bone.boneLength, 0)
+    .applyQuaternion(QuaternionFromQuatT(bone.rotationG).normalize())
+    .add(Vector3FromVec3fT(bone.headPositionG));
+}
+
+// SlimeVR Mod : avec les bras depuis les manettes, BOBvr envoie la main et
+// l'avant-bras à l'envers (manette → poignet → coude). La vue les remet dans le
+// bon sens : le coude au bout du bras, le poignet au bout de l'avant-bras.
 function headPosition(bones: Map<BodyPart, BoneT>, bone: BoneT): Vector3 {
   const upperPart = UPPER_ARM_OF[bone.bodyPart];
-  const upper = upperPart === undefined ? undefined : bones.get(upperPart);
-  if (upper?.headPositionG && upper.rotationG) {
-    return Vector3FromVec3fT(upper.headPositionG).add(
-      new Vector3(0, -upper.boneLength, 0).applyQuaternion(
-        QuaternionFromQuatT(upper.rotationG).normalize()
-      )
-    );
-  }
+  const upper = upperPart && bones.get(upperPart);
+  if (upper) return tailPosition(upper);
+  const lowerPart = LOWER_ARM_OF[bone.bodyPart];
+  const lower = lowerPart && bones.get(lowerPart);
+  if (lower && isReversed(lower, bone)) return Vector3FromVec3fT(lower.headPositionG);
   return Vector3FromVec3fT(bone.headPositionG);
+}
+
+// Dans le bon sens, l'avant-bras finit là où la main commence
+function isReversed(lower: BoneT, hand: BoneT) {
+  return tailPosition(lower).distanceTo(Vector3FromVec3fT(hand.headPositionG)) > 0.01;
 }
 
 export class BoneKind extends Bone {
@@ -178,6 +192,15 @@ export class BoneKind extends Bone {
           : headPosition(bones, parentBone)
       );
       this.position.copy(localPosition);
+      return;
+    }
+
+    // La main est un simple trait dans le prolongement de l'avant-bras
+    const lowerPart = LOWER_ARM_OF[this.boneT.bodyPart];
+    const lower = lowerPart && bones.get(lowerPart);
+    if (lower) {
+      const wrist = headPosition(bones, this.boneT);
+      this.position.copy(wrist).sub(headPosition(bones, lower)).setLength(HAND_LENGTH);
       return;
     }
 
@@ -324,22 +347,10 @@ export class BoneKind extends Bone {
         return [BodyPart.LEFT_HAND];
       case BodyPart.RIGHT_LOWER_ARM:
         return [BodyPart.RIGHT_HAND];
+      // SlimeVR Mod : pas de doigts, trop petits pour etre lisibles
       case BodyPart.LEFT_HAND:
-        return [
-          BodyPart.LEFT_THUMB_METACARPAL,
-          BodyPart.LEFT_INDEX_PROXIMAL,
-          BodyPart.LEFT_MIDDLE_PROXIMAL,
-          BodyPart.LEFT_RING_PROXIMAL,
-          BodyPart.LEFT_LITTLE_PROXIMAL,
-        ];
       case BodyPart.RIGHT_HAND:
-        return [
-          BodyPart.RIGHT_THUMB_METACARPAL,
-          BodyPart.RIGHT_INDEX_PROXIMAL,
-          BodyPart.RIGHT_MIDDLE_PROXIMAL,
-          BodyPart.RIGHT_RING_PROXIMAL,
-          BodyPart.RIGHT_LITTLE_PROXIMAL,
-        ];
+        return [];
 
       case BodyPart.LEFT_THUMB_METACARPAL:
         return [BodyPart.LEFT_THUMB_PROXIMAL];

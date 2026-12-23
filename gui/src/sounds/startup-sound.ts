@@ -25,11 +25,11 @@ export const loadStartupSound = async (): Promise<File | undefined> =>
   result((await openStore('readonly')).get(KEY));
 
 /** Joue le son (celui de Bob sans fichier) et renvoie de quoi l'arreter */
-export async function playStartupSound(file?: File) {
+export async function playStartupSound(volume: number, file?: File) {
   const audio = new Audio(
     file ? URL.createObjectURL(file) : '/sounds/bob-demarrage.mp3'
   );
-  audio.volume = 0.6;
+  audio.volume = volume;
   await audio.play();
   setTimeout(() => audio.pause(), MAX_DURATION_MS);
   return () => audio.pause();

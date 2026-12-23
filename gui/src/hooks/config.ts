@@ -55,6 +55,7 @@ export interface Config {
   // SlimeVR Mod : son de demarrage (null = musique de Bob)
   startupSound: boolean;
   startupSoundName: string | null;
+  startupSoundVolume: number;
   connectedTrackersWarning: boolean;
   theme: string;
   textSize: number;
@@ -90,6 +91,7 @@ export const defaultConfig: Config = {
   feedbackSoundVolume: 0.5,
   startupSound: true,
   startupSoundName: null,
+  startupSoundVolume: 0.6,
   connectedTrackersWarning: true,
   theme: 'noir-blanc',
   textSize: 12,

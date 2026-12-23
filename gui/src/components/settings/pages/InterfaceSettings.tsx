@@ -22,6 +22,7 @@ import { useElectron } from '@/hooks/electron';
 import { FileInputInside } from '@/components/commons/FileInput';
 import {
   deleteStartupSound,
+  loadStartupSound,
   playStartupSound,
   saveStartupSound,
 } from '@/sounds/startup-sound';
@@ -32,6 +33,7 @@ interface InterfaceSettingsForm {
     textSize: number;
     fonts: string;
     startupSound: boolean;
+    startupSoundVolume: number;
   };
   behavior: {
     useTray: boolean;
@@ -57,7 +59,29 @@ function StartupSoundPicker() {
   const [failed, setFailed] = useState(false);
   const stopRef = useRef<(() => void) | null>(null);
 
+  const volume = config?.startupSoundVolume ?? defaultConfig.startupSoundVolume;
+  const playedVolume = useRef(volume);
+
   useEffect(() => () => stopRef.current?.(), []);
+
+  // Fait entendre le nouveau volume
+  useEffect(() => {
+    if (playedVolume.current === volume) return;
+    playedVolume.current = volume;
+    stopRef.current?.();
+    let closed = false;
+    loadStartupSound()
+      .catch(() => undefined)
+      .then((file) => (closed ? undefined : playStartupSound(volume, file)))
+      .then((stop) => {
+        if (closed) stop?.();
+        else stopRef.current = stop ?? null;
+      })
+      .catch(() => setFailed(true));
+    return () => {
+      closed = true;
+    };
+  }, [volume]);
 
   const change = async (files: FileList | File[]) => {
     stopRef.current?.();
@@ -65,7 +89,7 @@ function StartupSoundPicker() {
     try {
       if (files.length) {
         // Joue d'abord : un fichier illisible n'est pas garde
-        stopRef.current = await playStartupSound(files[0]);
+        stopRef.current = await playStartupSound(volume, files[0]);
         await saveStartupSound(files[0]);
       } else {
         await deleteStartupSound();
@@ -106,6 +130,8 @@ export function InterfaceSettings() {
         textSize: config?.textSize ?? defaultConfig.textSize,
         fonts: config?.fonts.join(',') ?? defaultConfig.fonts.join(','),
         startupSound: config?.startupSound ?? defaultConfig.startupSound,
+        startupSoundVolume:
+          config?.startupSoundVolume ?? defaultConfig.startupSoundVolume,
       },
       notifications: {
         watchNewDevices:
@@ -185,6 +211,7 @@ export function InterfaceSettings() {
       fonts: values.appearance.fonts.split(','),
       textSize: values.appearance.textSize,
       startupSound: values.appearance.startupSound,
+      startupSoundVolume: values.appearance.startupSoundVolume,
 
       useTray: values.behavior.useTray,
       discordPresence: values.behavior.discordPresence,
@@ -631,6 +658,19 @@ export function InterfaceSettings() {
                 label={l10n.getString(
                   'settings-general-interface-startup_sound-label'
                 )}
+              />
+            </div>
+            <div className="grid sm:grid-cols-2 pb-2">
+              <NumberSelector
+                control={control}
+                name="appearance.startupSoundVolume"
+                label={l10n.getString(
+                  'settings-general-interface-startup_sound-volume'
+                )}
+                valueLabelFormat={(value) => percentageFormat.format(value)}
+                min={0.1}
+                max={1.0}
+                step={0.1}
               />
             </div>
             <div className="grid gap-2 pb-4">

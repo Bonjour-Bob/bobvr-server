@@ -123,7 +123,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		private const val PLANTED_MAX_HIP_SHIFT = 0.06f // m
 
 		// Two feet side by side on the floor can't be closer than this
-		private const val PLANTED_FEET_MIN_GAP = 0.1f // m
+		private const val PLANTED_FEET_MIN_GAP = 0.16f // m
 
 		// Seated, a foot slid on the floor (without lifting it) doesn't tilt
 		// or shake: it is seen by the leg changing shape, the foot moving
