@@ -76,7 +76,8 @@ class SkeletonResetTests {
 		// On a chair, every tracker drifted by a different amount
 		for ((i, tracker) in trackers.set.withIndex()) {
 			val thigh = tracker == trackers.leftThigh || tracker == trackers.rightThigh
-			val pitch = if (thigh) FastMath.HALF_PI else 0f
+			// Negative: the default mounting is on the back of the leg
+			val pitch = if (thigh) -FastMath.HALF_PI else 0f
 			tracker.setRotation(EulerAngles(EulerOrder.YZX, pitch, 0.2f * i, 0f).toQuaternion())
 		}
 		val headYaw = 0.5f
