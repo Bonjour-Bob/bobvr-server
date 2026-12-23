@@ -63,6 +63,41 @@ class SkeletonResetTests {
 	}
 
 	@Test
+	fun testSittingYawResetKeepsRecordedSpread() {
+		val trackers = TestTrackerSet()
+		val hpm = HumanPoseManager(trackers.allL)
+		hpm.resetTrackersFull(resetSource)
+		hpm.skeleton.stayAlignedConfig.sittingRelaxedPose.apply {
+			enabled = true
+			upperLegAngleInDeg = 9f
+			lowerLegAngleInDeg = -4f
+		}
+
+		// On a chair, every tracker drifted by a different amount
+		for ((i, tracker) in trackers.set.withIndex()) {
+			val thigh = tracker == trackers.leftThigh || tracker == trackers.rightThigh
+			val pitch = if (thigh) FastMath.HALF_PI else 0f
+			tracker.setRotation(EulerAngles(EulerOrder.YZX, pitch, 0.2f * i, 0f).toQuaternion())
+		}
+		val headYaw = 0.5f
+		trackers.head.setRotation(EulerAngles(EulerOrder.YZX, 0f, headYaw, 0f).toQuaternion())
+		hpm.resetTrackersYaw(resetSource)
+
+		val expected = mapOf(
+			trackers.chest to 0f,
+			trackers.hip to 0f,
+			trackers.leftThigh to 9f,
+			trackers.rightThigh to -9f,
+			trackers.leftCalf to -4f,
+			trackers.rightCalf to 4f,
+		)
+		for ((tracker, deg) in expected) {
+			val yaw = tracker.getRotation().toEulerAngles(EulerOrder.YZX).y
+			assertAnglesApproxEqual(headYaw + deg * FastMath.DEG_TO_RAD, yaw, "\"${tracker.name}\" has the wrong yaw.")
+		}
+	}
+
+	@Test
 	fun testSkeletonMountReset() {
 		val trackers = TestTrackerSet()
 

@@ -12,6 +12,8 @@ import dev.slimevr.tracking.processor.HumanPoseManager
 import dev.slimevr.tracking.processor.config.SkeletonConfigToggles
 import dev.slimevr.tracking.processor.config.SkeletonConfigValues
 import dev.slimevr.tracking.processor.stayaligned.StayAligned
+import dev.slimevr.tracking.processor.stayaligned.poses.PlayerPose
+import dev.slimevr.tracking.processor.stayaligned.poses.RelaxedPose
 import dev.slimevr.tracking.processor.stayaligned.trackers.TrackerSkeleton
 import dev.slimevr.tracking.trackers.Tracker
 import dev.slimevr.tracking.trackers.TrackerPosition
@@ -2054,6 +2056,12 @@ class HumanSkeleton(
 	@VRServerThread
 	@JvmOverloads
 	fun resetTrackersYaw(resetSourceName: String?, bodyParts: List<Int> = TrackerUtils.allBodyPartsButFingers) {
+		// SlimeVR Mod: on a chair, legs all facing straight ahead look stuck
+		// together, so they get the spread of the recorded sitting pose instead.
+		val sittingPose = PlayerPose.ofTrackers(trackerSkeleton)
+			.takeIf { it == PlayerPose.SITTING_IN_CHAIR }
+			?.let { RelaxedPose.forPose(it, stayAlignedConfig) }
+
 		// Resets the yaw of the trackers with the head as reference.
 		var referenceRotation = IDENTITY
 		headTracker?.let {
@@ -2068,11 +2076,28 @@ class HumanSkeleton(
 		for (tracker in trackersToReset) {
 			// Only reset if tracker allowReset
 			if (tracker != null && tracker.allowReset && (bodyParts.isEmpty() || bodyParts.contains(tracker.trackerPosition?.bodyPart))) {
-				tracker.resetsHandler.resetYaw(referenceRotation)
+				tracker.resetsHandler.resetYaw(sittingLegYaw(tracker.trackerPosition, sittingPose) * referenceRotation)
 			}
 		}
 		legTweaks.resetBuffer()
-		LogManager.info("[HumanSkeleton] Reset: yaw ($resetSourceName)")
+		LogManager.info("[HumanSkeleton] Reset: yaw ($resetSourceName)${if (sittingPose != null) ", sitting: $sittingPose" else ""}")
+	}
+
+	/**
+	 * How far a leg points outwards in the recorded sitting pose (left is positive).
+	 */
+	private fun sittingLegYaw(position: TrackerPosition?, pose: RelaxedPose?): Quaternion {
+		if (pose == null) return IDENTITY
+		val yaw = when (position) {
+			TrackerPosition.LEFT_UPPER_LEG -> pose.upperLeg
+			TrackerPosition.RIGHT_UPPER_LEG -> -pose.upperLeg
+			TrackerPosition.LEFT_LOWER_LEG -> pose.lowerLeg
+			TrackerPosition.RIGHT_LOWER_LEG -> -pose.lowerLeg
+			TrackerPosition.LEFT_FOOT -> pose.foot
+			TrackerPosition.RIGHT_FOOT -> -pose.foot
+			else -> return IDENTITY
+		}
+		return Quaternion.rotationAroundYAxis(yaw.toRad())
 	}
 
 	/**

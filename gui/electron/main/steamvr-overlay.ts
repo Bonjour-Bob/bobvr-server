@@ -1,4 +1,4 @@
-import { BrowserWindow, NativeImage } from 'electron';
+import { BrowserWindow } from 'electron';
 import { ChildProcess, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -7,7 +7,10 @@ import { logger } from './logger';
 // BOBvr dans le menu de SteamVR : BOBvr-SteamVR.exe (resources/steamvr/overlay.c)
 // cree l'onglet, on lui envoie les images de la fenetre pendant que l'onglet
 // est ouvert, et il renvoie les gestes du laser.
-const FRAME_MS = 50;
+// capturePage et non beginFrameSubscription, qu'Electron limite a 30 images/s.
+// Deux captures a la fois : la suivante part pendant que l'autre est envoyee.
+const FRAME_MS = 11;
+const MAX_CAPTURES = 2;
 
 export function startSteamVrOverlay(
   exe: string,
@@ -17,8 +20,7 @@ export function startSteamVrOverlay(
   const child = spawn(exe, [], { windowsHide: true });
   const { webContents } = window;
 
-  let latest: NativeImage | null = null;
-  let busy = false;
+  let captures = 0;
   let timer: NodeJS.Timeout | undefined;
   let putBack: (() => void) | undefined;
   let button: 'leftbuttondown' | undefined;
@@ -32,17 +34,24 @@ export function startSteamVrOverlay(
     window.moveTop();
   };
 
-  const sendFrame = () => {
-    if (!latest || busy) return;
-    const { width, height } = latest.getSize();
-    const pixels = latest.toBitmap();
-    latest = null;
-    if (!width || pixels.length !== width * height * 4) return;
-    const size = Buffer.alloc(8);
-    size.writeUInt32LE(width, 0);
-    size.writeUInt32LE(height, 4);
-    child.stdin.write(size);
-    busy = !child.stdin.write(pixels);
+  const sendFrame = async () => {
+    if (captures >= MAX_CAPTURES || window.isDestroyed()) return;
+    captures++;
+    try {
+      const image = await webContents.capturePage();
+      const { width, height } = image.getSize();
+      const pixels = image.toBitmap();
+      if (!timer || !width || pixels.length !== width * height * 4) return;
+      const size = Buffer.alloc(8);
+      size.writeUInt32LE(width, 0);
+      size.writeUInt32LE(height, 4);
+      child.stdin.write(size);
+      await new Promise((sent) => child.stdin.write(pixels, sent));
+    } catch {
+      // fenetre fermee ou pas encore dessinee : l'image suivante suffit
+    } finally {
+      captures--;
+    }
   };
 
   const hidden = () => {
@@ -51,7 +60,7 @@ export function startSteamVrOverlay(
     timer = undefined;
     if (window.isDestroyed()) return;
     window.off('minimize', bringUp);
-    webContents.endFrameSubscription();
+    webContents.setBackgroundThrottling(true);
     putBack?.();
   };
 
@@ -64,9 +73,8 @@ export function startSteamVrOverlay(
         : () => window.hide();
     bringUp();
     window.on('minimize', bringUp);
-    webContents.beginFrameSubscription((image) => {
-      latest = image;
-    });
+    // Sinon Windows ralentit la page quand le jeu la recouvre
+    webContents.setBackgroundThrottling(false);
     timer = setInterval(sendFrame, FRAME_MS);
   };
 
@@ -80,9 +88,6 @@ export function startSteamVrOverlay(
       modifiers: button ? [button] : [],
     });
 
-  child.stdin.on('drain', () => {
-    busy = false;
-  });
   child.stdin.on('error', () => {}); // programme ferme, voir 'exit'
   child.on('error', (err) => logger.error({ err }, 'SteamVR menu failed'));
   child.on('exit', (code) => {

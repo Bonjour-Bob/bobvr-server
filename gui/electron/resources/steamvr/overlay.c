@@ -36,6 +36,7 @@ static CRITICAL_SECTION lock;
 static uint8_t *frame; // derniere image recue
 static uint32_t frameW, frameH;
 static bool frameNew;
+static HANDLE frameReady; // reveille la boucle des qu'une image arrive
 
 static void say(const char *text) {
 	fputs(text, stdout);
@@ -61,6 +62,7 @@ static DWORD WINAPI readFrames(void *unused) {
 		frameH = size[1];
 		frameNew = TRUE;
 		LeaveCriticalSection(&lock);
+		SetEvent(frameReady);
 		buffer = old;
 	}
 	ExitProcess(0);
@@ -183,7 +185,7 @@ static void session(struct VR_IVRSystem_FnTable *vrSystem, struct VR_IVROverlay_
 			}
 		}
 		LeaveCriticalSection(&lock);
-		Sleep(visible ? 11 : 100);
+		WaitForSingleObject(frameReady, visible ? 11 : 100);
 	}
 
 	if (visible) say("hidden\n");
@@ -218,6 +220,7 @@ int main(void) {
 	if (!vrInit || !vrShutdown || !vrInterface) return 1;
 
 	InitializeCriticalSection(&lock);
+	frameReady = CreateEventW(NULL, FALSE, FALSE, NULL);
 	CreateThread(NULL, 0, readFrames, NULL, 0, NULL);
 
 	for (;; Sleep(3000)) {

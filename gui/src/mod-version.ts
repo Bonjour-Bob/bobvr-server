@@ -14,6 +14,8 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
   {
     version: '0.9.4.1',
     changes: [
+      'Double tape assise sur une chaise : les jambes ne se collent plus. Elles reprennent l’écart de ta pose assise enregistrée (celle de la calibration complète). Debout et allongée, rien ne change.',
+      'Onglet BOBvr dans le menu de SteamVR : beaucoup plus fluide (il était limité à 20 images par seconde).',
       'Sous la vue 3D : il reste le mode danse et le mode OG. Le mode lap dance est retiré (s’il était allumé, tes réglages d’avant reviennent tout seuls).',
       'Son de démarrage : tu peux le couper ou mettre le tien (Réglages > Interface > Apparence).',
       'Plus d’avertissement quand Standable est installé.',
