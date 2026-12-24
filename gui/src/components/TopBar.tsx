@@ -30,6 +30,7 @@ import { MOD_VERSION } from '@/mod-version';
 import { ModChangelogModal } from './ModChangelogModal';
 
 export function VersionTag() {
+  const { isMobile } = useBreakpoint('mobile');
   return (
     <div
       className={classNames(
@@ -42,7 +43,7 @@ export function VersionTag() {
       }
     >
       {/* SlimeVR Mod : nom du mod a la place du numero de version */}
-      BOBvr-Beta v{MOD_VERSION} ({__BUILD_DATE__}) by Bonjour-
+      BOBvr-Beta v{MOD_VERSION} {!isMobile && `(${__BUILD_DATE__})`} by Bonjour-
     </div>
   );
 }
