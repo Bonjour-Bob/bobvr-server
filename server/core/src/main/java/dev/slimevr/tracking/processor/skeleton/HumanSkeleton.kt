@@ -57,6 +57,8 @@ private const val LYING_LEG_RAISED_FULL = 0.35f // ~20 deg
 // and measureStance
 private const val LEG_TURNED_OUT_MAX = 35f // deg
 private const val TORSO_ALIGNED_MAX = 45f // deg
+private const val LYING_MAX_UP = 0.7f // top of the head and torso under ~45 deg up
+private const val LYING_ON_SIDE_MAX = 0.5f // facing under ~30 deg up or down
 private const val STANCE_MIN_GAP = 0.2f // m between the ankles
 private const val STANCE_SPREAD_MAX = 0.17f // rad (~10 deg)
 
@@ -2161,8 +2163,7 @@ class HumanSkeleton(
 		// stuck together, and feet really turned out turn in as soon as they move.
 		val playerPose = PlayerPose.ofTrackers(trackerSkeleton)
 		val upright = modCorrections && (playerPose == PlayerPose.STANDING || playerPose == PlayerPose.SITTING_IN_CHAIR)
-		val legYaw = if (upright) naturalLegYaw(RelaxedPose.forPose(playerPose, stayAlignedConfig)) else emptyMap()
-		val out = legYaw.entries.joinToString { (tracker, yaw) -> "${tracker.trackerPosition} ${"%.0f".format(yaw)}" }
+		var extraYaw = if (upright) naturalLegYaw(RelaxedPose.forPose(playerPose, stayAlignedConfig)) else emptyMap()
 
 		// Resets the yaw of the trackers with the head as reference.
 		var referenceRotation = IDENTITY
@@ -2175,15 +2176,54 @@ class HumanSkeleton(
 			}
 			referenceRotation = it.getRotation()
 		}
+		if (modCorrections && !upright) extraYaw = lyingYaw(referenceRotation)
+		val out = extraYaw.entries.joinToString { (tracker, yaw) -> "${tracker.trackerPosition} ${"%.0f".format(yaw)}" }
 		for (tracker in trackersToReset) {
 			// Only reset if tracker allowReset
 			if (tracker != null && tracker.allowReset && (bodyParts.isEmpty() || bodyParts.contains(tracker.trackerPosition?.bodyPart))) {
-				tracker.resetsHandler.resetYaw(Quaternion.rotationAroundYAxis(Angle.ofDeg(legYaw[tracker] ?: 0f).toRad()) * referenceRotation)
+				tracker.resetsHandler.resetYaw(Quaternion.rotationAroundYAxis(Angle.ofDeg(extraYaw[tracker] ?: 0f).toRad()) * referenceRotation)
 			}
 		}
 		legTweaks.resetBuffer()
 		if (upright && playerPose == PlayerPose.STANDING) measureStance()
-		LogManager.info("[HumanSkeleton] Reset: yaw ($resetSourceName), $playerPose, legs kept at: $out")
+		LogManager.info("[HumanSkeleton] Reset: yaw ($resetSourceName), $playerPose, extra yaw: $out")
+	}
+
+	/**
+	 * SlimeVR Mod: lying down, turning the head on the pillow was read as turning
+	 * the whole body: a head turned 30 deg gave a body 30 deg askew. The hips were
+	 * also off when partly raised and rolled. From the feet to the top of the head
+	 * the body is in line however it's rolled, so that line is aligned instead.
+	 *
+	 * Gives the yaw (deg) to add to the head's for each tracker, nothing if the
+	 * head or the torso isn't lying.
+	 */
+	private fun lyingYaw(head: Quaternion): Map<Tracker, Float> {
+		val up = { rotation: Quaternion -> rotation.sandwich(Vector3.POS_Y) }
+		val lineYaw = { rotation: Quaternion -> up(rotation).let { Angle.ofRad(atan2(it.x, it.z)) } }
+		val torso = listOfNotNull(hipTracker, waistTracker, chestTracker, upperChestTracker, neckTracker)
+		val rotations = torso.associateWith { it.getAdjustedRotationForceStayAligned() }
+		if (torso.isEmpty() || (rotations.values + head).any { abs(up(it).y) > LYING_MAX_UP }) return emptyMap()
+
+		val headLine = lineYaw(head)
+		val headYaw = head.project(Vector3.POS_Y).let { Angle.ofRad(2f * atan2(it.y, it.w)) }
+		val turns = rotations.mapValues { (_, rotation) -> headLine - lineYaw(rotation) }
+		val hips = torso.first()
+		val facingUp = rotations.getValue(hips).sandwich(Vector3(0f, 0f, -1f)).y
+
+		return trackersToReset.filterNotNull().associateWith {
+			val yaw = when {
+				it in turns -> trackerYaw(it) + turns.getValue(it)
+
+				facingUp > LYING_ON_SIDE_MAX -> headLine
+
+				facingUp < -LYING_ON_SIDE_MAX -> headLine + Angle.ofDeg(180f)
+
+				// On the side the legs' yaw can't be read: they turn with the hips
+				else -> trackerYaw(it) + turns.getValue(hips)
+			}
+			(yaw - headYaw).toDeg()
+		}
 	}
 
 	/**
