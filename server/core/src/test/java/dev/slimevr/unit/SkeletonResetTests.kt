@@ -122,6 +122,39 @@ class SkeletonResetTests {
 	}
 
 	@Test
+	fun testLyingYawResetIgnoresTurnedHead() {
+		// Lying back (pitch), rolled around the line of the body, then yaw
+		fun lying(yaw: Float, pitch: Float, roll: Float) = Quaternion.rotationAroundYAxis(yaw * FastMath.DEG_TO_RAD) *
+			Quaternion.rotationAroundXAxis(pitch * FastMath.DEG_TO_RAD) *
+			Quaternion.rotationAroundYAxis(roll * FastMath.DEG_TO_RAD)
+
+		// On the back, partly raised and rolled, then on the side
+		for (roll in listOf(0f, 25f, 90f)) {
+			val trackers = TestTrackerSet()
+			val hpm = HumanPoseManager(trackers.allL)
+			hpm.resetTrackersFull(resetSource)
+
+			// The default mounting is on the back: pitch and roll seen from there
+			val mount = Quaternion.rotationAroundYAxis(FastMath.PI)
+			val body = { yaw: Float, pitch: Float -> mount * lying(yaw, pitch, roll) * mount.inv() }
+			trackers.head.setRotation(lying(20f, 70f, 40f))
+			trackers.chest.setRotation(body(50f, 65f))
+			trackers.hip.setRotation(body(-15f, 80f))
+			for (leg in listOf(trackers.leftThigh, trackers.leftCalf, trackers.rightThigh, trackers.rightCalf)) leg.setRotation(body(35f, 88f))
+			hpm.resetTrackersYaw(resetSource)
+
+			for (tracker in listOf(trackers.chest, trackers.hip)) {
+				val top = tracker.getRotation().sandwich(Vector3.POS_Y)
+				assertAnglesApproxEqual(20f * FastMath.DEG_TO_RAD, FastMath.atan2(top.x, top.z), "\"${tracker.name}\" askew, rolled $roll deg.")
+			}
+			if (roll == 0f) {
+				val yaw = trackers.leftThigh.getRotation().toEulerAngles(EulerOrder.YZX).y
+				assertAnglesApproxEqual(20f * FastMath.DEG_TO_RAD, yaw, "Leg askew.")
+			}
+		}
+	}
+
+	@Test
 	fun testStandingYawResetOpensLegs() {
 		val trackers = TestTrackerSet()
 		val hpm = HumanPoseManager(trackers.allL)
