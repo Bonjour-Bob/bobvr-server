@@ -2214,8 +2214,11 @@ class HumanSkeleton(
 		return trackersToReset.filterNotNull().associateWith {
 			val yaw = when {
 				it in turns -> trackerYaw(it) + turns.getValue(it)
+
 				facingUp > LYING_ON_SIDE_MAX -> headLine
+
 				facingUp < -LYING_ON_SIDE_MAX -> headLine + Angle.ofDeg(180f)
+
 				// On the side the legs' yaw can't be read: they turn with the hips
 				else -> trackerYaw(it) + turns.getValue(hips)
 			}

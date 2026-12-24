@@ -10,6 +10,7 @@ import io.github.axisangles.ktmath.EulerOrder
 import io.github.axisangles.ktmath.Quaternion
 import io.github.axisangles.ktmath.Vector3
 import org.junit.jupiter.api.Test
+import kotlin.math.atan2
 
 class SkeletonResetTests {
 
@@ -145,7 +146,7 @@ class SkeletonResetTests {
 
 			for (tracker in listOf(trackers.chest, trackers.hip)) {
 				val top = tracker.getRotation().sandwich(Vector3.POS_Y)
-				assertAnglesApproxEqual(20f * FastMath.DEG_TO_RAD, FastMath.atan2(top.x, top.z), "\"${tracker.name}\" askew, rolled $roll deg.")
+				assertAnglesApproxEqual(20f * FastMath.DEG_TO_RAD, atan2(top.x, top.z), "\"${tracker.name}\" askew, rolled $roll deg.")
 			}
 			if (roll == 0f) {
 				val yaw = trackers.leftThigh.getRotation().toEulerAngles(EulerOrder.YZX).y
