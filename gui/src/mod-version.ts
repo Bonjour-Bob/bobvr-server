@@ -14,6 +14,8 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
   {
     version: '0.9.4.1',
     changes: [
+      'Debout : un pied posé ne reste plus collé au sol quand tu te tournes ou te déplaces doucement (il attendait 30 cm d’écart, maintenant 15), donc tes pieds ne finissent plus collés ou croisés.',
+      'Double tape debout : les jambes sont ouvertes jusqu’à environ 26 cm entre les chevilles si elles étaient plus serrées (20 cm avant).',
       'Double tape couchée : tourner la tête sur l’oreiller ne fait plus tourner tout le corps ni les hanches de travers. BOBvr aligne maintenant la ligne du corps, même un peu relevée, roulée ou sur le côté.',
       'Double tape debout ou assise : tes pieds et tes jambes gardent leur ouverture naturelle (jusqu’à 35°) au lieu d’être refermés, et « Garder Aligné » ne les referme plus petit à petit. Si tes pieds sont trop proches au moment de la double tape debout, BOBvr écarte un peu les deux jambes, aussi dans la vue 3D.',
       'Vue 3D : les mains sont un simple trait au bout du bras, sans les doigts.',

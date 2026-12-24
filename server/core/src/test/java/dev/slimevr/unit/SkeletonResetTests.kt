@@ -178,7 +178,7 @@ class SkeletonResetTests {
 		assert(closed < wide - 0.1f) { "Legs should lean in: $closed m instead of $wide m" }
 		hpm.resetTrackersYaw(resetSource)
 		val opened = feetGap()
-		assert(opened > 0.18f && opened < 0.22f) { "Feet $opened m apart after the reset, $closed m before" }
+		assert(opened > 0.24f && opened < 0.28f) { "Feet $opened m apart after the reset, $closed m before" }
 	}
 
 	@Test

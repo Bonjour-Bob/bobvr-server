@@ -59,7 +59,7 @@ private const val LEG_TURNED_OUT_MAX = 35f // deg
 private const val TORSO_ALIGNED_MAX = 45f // deg
 private const val LYING_MAX_UP = 0.7f // top of the head and torso under ~45 deg up
 private const val LYING_ON_SIDE_MAX = 0.5f // facing under ~30 deg up or down
-private const val STANCE_MIN_GAP = 0.2f // m between the ankles
+private const val STANCE_MIN_GAP = 0.26f // m between the ankles
 private const val STANCE_SPREAD_MAX = 0.17f // rad (~10 deg)
 
 // SlimeVR Mod: how much the hip joints (and so the knees) follow the pelvis
@@ -2367,6 +2367,10 @@ class HumanSkeleton(
 		if (now - lastSittingLog < 20_000L) return
 		val bendLeft = acos((-left.getRotation().sandwich(NEG_Y).y).coerceIn(-1f, 1f))
 		val bendRight = acos((-right.getRotation().sandwich(NEG_Y).y).coerceIn(-1f, 1f))
+		if (max(bendLeft, bendRight) < 0.35f) {
+			lastSittingLog = now
+			logStanding()
+		}
 		if (min(bendLeft, bendRight) < 1.05f) return
 		lastSittingLog = now
 		val hipSide = hipBone.getGlobalRotation().sandwich(Vector3.POS_X)
@@ -2378,6 +2382,20 @@ class HumanSkeleton(
 		)
 	}
 	private var lastSittingLog = 0L
+
+	/** Feet sent to SteamVR: gap seen from the hips, and how far they are held */
+	private fun logStanding() {
+		val left = computedLeftFootTracker?.position ?: return
+		val right = computedRightFootTracker?.position ?: return
+		val cm = { m: Float -> "%.0f".format(m * 100f) }
+		val gap = hipBone.getGlobalRotation().inv().sandwich(left - right)
+		val heldLeft = left - leftFootTrackerBone.getTailPosition()
+		val heldRight = right - rightFootTrackerBone.getTailPosition()
+		LogManager.info(
+			"[HumanSkeleton] Standing: feet ${cm(-gap.x)} cm apart, left ${cm(-gap.z)} cm ahead" +
+				", held off by ${cm(heldLeft.len())} and ${cm(heldRight.len())} cm",
+		)
+	}
 
 	@VRServerThread
 	fun clearTrackersMounting(resetSourceName: String?) {
