@@ -1,8 +1,8 @@
 package dev.slimevr.tracking.processor.skeleton
 
 import dev.slimevr.VRServer
-import dev.slimevr.config.MountingMethods
 import dev.slimevr.config.LegTweaksConfig
+import dev.slimevr.config.MountingMethods
 import dev.slimevr.config.StayAlignedConfig
 import dev.slimevr.filtering.QuaternionMovingAverage
 import dev.slimevr.math.Angle
@@ -1377,7 +1377,7 @@ class HumanSkeleton(
 	 * legs must reach the same height. If they don't, a thigh is off.
 	 */
 	private fun learnKneeLevel() {
-		if (abs(hipBone.getLocalRotation().sandwich(POS_X).y) > KNEE_LEVEL_MAX_HIP_ROLL) return
+		if (abs(hipBone.getLocalRotation().sandwich(Vector3.POS_X).y) > KNEE_LEVEL_MAX_HIP_ROLL) return
 		val gap = leftFootBone.getPosition().y - rightFootBone.getPosition().y
 		if (abs(gap) > KNEE_LEVEL_MAX_FEET_GAP) return
 		// Height gained by the foot for each radian of kneeLevel
