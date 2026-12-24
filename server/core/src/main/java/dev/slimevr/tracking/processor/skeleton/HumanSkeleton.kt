@@ -2,6 +2,7 @@ package dev.slimevr.tracking.processor.skeleton
 
 import dev.slimevr.VRServer
 import dev.slimevr.config.MountingMethods
+import dev.slimevr.config.LegTweaksConfig
 import dev.slimevr.config.StayAlignedConfig
 import dev.slimevr.filtering.QuaternionMovingAverage
 import dev.slimevr.math.Angle
@@ -50,6 +51,7 @@ import kotlin.properties.Delegates
 private const val KNEE_LEVEL_MAX = 0.14f // rad (~8 deg) on each thigh
 private const val KNEE_LEVEL_TIME = 1.5f // s
 private const val KNEE_LEVEL_MAX_FEET_GAP = 0.1f // m
+private const val KNEE_LEVEL_MAX_HIP_ROLL = 0.26f // hips rolled ~15 deg: half on the side, feet not on a floor
 private const val LYING_LEG_RAISED_START = 0.2f // leg raised more than ~12 deg: on purpose
 private const val LYING_LEG_RAISED_FULL = 0.35f // ~20 deg
 
@@ -323,7 +325,8 @@ class HumanSkeleton(
 			humanPoseManager,
 		)
 		userHeightCalibration = UserHeightCalibration(server, humanPoseManager)
-		legTweaks.setConfig(server.configManager.vrConfig.legTweaks)
+		legTweaksConfig = server.configManager.vrConfig.legTweaks
+		legTweaks.setConfig(legTweaksConfig)
 		localizer.setEnabled(humanPoseManager.getToggle(SkeletonConfigToggles.SELF_LOCALIZATION))
 		stayAlignedConfig = server.configManager.vrConfig.stayAlignedConfig
 	}
@@ -717,7 +720,7 @@ class HumanSkeleton(
 		)
 
 		// SlimeVR Mod: legs at the same height
-		if (modCorrections && !legTweaks.lapDance && hasKneeTrackers) {
+		if (modCorrections && hasKneeTrackers) {
 			levelKnees()
 			levelLyingLegs()
 			spreadLegs()
@@ -1096,8 +1099,7 @@ class HumanSkeleton(
 	 * trackers put it, so leaning forward doesn't move the body.
 	 */
 	private fun straightenBackWhenSitting() {
-		// Lap dance: arching and leaning back while seated are wanted as they are
-		if (!modCorrections || legTweaks.lapDance) return
+		if (!modCorrections) return
 		val left = leftUpperLegTracker ?: return
 		val right = rightUpperLegTracker ?: return
 
@@ -1336,8 +1338,9 @@ class HumanSkeleton(
 		}
 	}
 
-	// SlimeVR Mod: bend added to the left thigh and taken from the right one (rad)
-	private var kneeLevel = 0f
+	// SlimeVR Mod: holds kneeLevel. It stays through resets and restarts: over 8
+	// real calibrations the gap was always on the same side (1.6 to 8 deg).
+	private var legTweaksConfig = LegTweaksConfig()
 
 	/**
 	 * SlimeVR Mod: axis bending the thigh forward from the pelvis, its length is
@@ -1357,6 +1360,7 @@ class HumanSkeleton(
 	 * the bend found by [learnKneeLevel], nothing when standing.
 	 */
 	private fun levelKnees() {
+		val kneeLevel = legTweaksConfig.kneeLevel
 		if (kneeLevel == 0f) return
 		for ((thigh, knee, amount) in listOf(
 			Triple(leftUpperLegBone, leftKneeTrackerBone, kneeLevel),
@@ -1373,6 +1377,7 @@ class HumanSkeleton(
 	 * legs must reach the same height. If they don't, a thigh is off.
 	 */
 	private fun learnKneeLevel() {
+		if (abs(hipBone.getLocalRotation().sandwich(POS_X).y) > KNEE_LEVEL_MAX_HIP_ROLL) return
 		val gap = leftFootBone.getPosition().y - rightFootBone.getPosition().y
 		if (abs(gap) > KNEE_LEVEL_MAX_FEET_GAP) return
 		// Height gained by the foot for each radian of kneeLevel
@@ -1383,7 +1388,8 @@ class HumanSkeleton(
 		val rate = legTweaks.bufferHead.getTimeDelta()
 		if (rate <= 0f) return
 		val share = min(1f / (rate * KNEE_LEVEL_TIME), 1f)
-		kneeLevel = (kneeLevel - gap / (left + right) * share).coerceIn(-KNEE_LEVEL_MAX, KNEE_LEVEL_MAX)
+		val level = legTweaksConfig.kneeLevel - gap / (left + right) * share
+		if (level.isFinite()) legTweaksConfig.kneeLevel = level.coerceIn(-KNEE_LEVEL_MAX, KNEE_LEVEL_MAX)
 	}
 
 	/**
@@ -1510,8 +1516,10 @@ class HumanSkeleton(
 	) {
 		// SlimeVR Mod: the shoulders follow the chest with the controllers too
 		// (they stayed facing one way, see bendArmFromController)
-		upperShoulderBone.setRotation(upperChestBone.getLocalRotation())
-		shoulderBone.setRotation(shoulderTracker?.getRotation() ?: upperChestBone.getLocalRotation())
+		if (modCorrections || !isTrackingFromController) {
+			upperShoulderBone.setRotation(upperChestBone.getLocalRotation())
+			shoulderBone.setRotation(shoulderTracker?.getRotation() ?: upperChestBone.getLocalRotation())
+		}
 
 		if (isTrackingFromController) { // From controller
 			// Set hand rotation and position from tracker
@@ -2149,8 +2157,8 @@ class HumanSkeleton(
 		// SlimeVR Mod: standing straight, take the floor for the shin estimate
 		shinFloorCalibrateFrames = 5
 		legTweaks.resetBuffer()
-		kneeLevel = 0f
 		stanceSpread = 0f
+		lastSittingLog = 0L
 		localizer.reset()
 		ikSolver.resetOffsets()
 		LogManager.info("[HumanSkeleton] Reset: full ($resetSourceName)")
@@ -2163,7 +2171,7 @@ class HumanSkeleton(
 		// stuck together, and feet really turned out turn in as soon as they move.
 		val playerPose = PlayerPose.ofTrackers(trackerSkeleton)
 		val upright = modCorrections && (playerPose == PlayerPose.STANDING || playerPose == PlayerPose.SITTING_IN_CHAIR)
-		var extraYaw = if (upright) naturalLegYaw(RelaxedPose.forPose(playerPose, stayAlignedConfig)) else emptyMap()
+		var extraYaw = if (upright) naturalLegYaw(RelaxedPose.forPose(playerPose, stayAlignedConfig, true)) else emptyMap()
 
 		// Resets the yaw of the trackers with the head as reference.
 		var referenceRotation = IDENTITY
@@ -2329,7 +2337,6 @@ class HumanSkeleton(
 			}
 		}
 		legTweaks.resetBuffer()
-		kneeLevel = 0f
 		localizer.reset()
 
 		if (humanPoseManager.server != null) {
@@ -2356,15 +2363,15 @@ class HumanSkeleton(
 	}
 
 	/**
-	 * SlimeVR Mod: while sitting (thighs bent more than 60 deg), every 20 s the
-	 * log gets the thigh bends, the hip roll and the knee height gap, to see
-	 * where uneven knees come from.
+	 * SlimeVR Mod: after each full reset then every 5 min, the log gets the feet
+	 * when standing, or the thigh bends, the hip roll and the knee height gap when
+	 * sitting (thighs bent more than 60 deg), to see where problems come from.
 	 */
 	private fun logSitting() {
 		val left = leftUpperLegTracker ?: return
 		val right = rightUpperLegTracker ?: return
 		val now = System.currentTimeMillis()
-		if (now - lastSittingLog < 20_000L) return
+		if (now - lastSittingLog < 300_000L) return
 		val bendLeft = acos((-left.getRotation().sandwich(NEG_Y).y).coerceIn(-1f, 1f))
 		val bendRight = acos((-right.getRotation().sandwich(NEG_Y).y).coerceIn(-1f, 1f))
 		if (max(bendLeft, bendRight) < 0.35f) {
@@ -2378,10 +2385,14 @@ class HumanSkeleton(
 		LogManager.info(
 			"[HumanSkeleton] Sitting: thighs left ${deg(bendLeft)} right ${deg(bendRight)} deg" +
 				", hip roll ${deg(kotlin.math.asin(hipSide.y.coerceIn(-1f, 1f)))} deg" +
-				", knee level ${deg(kneeLevel)} deg, knee height left - right ${"%.1f".format((leftUpperLegBone.getTailPosition().y - rightUpperLegBone.getTailPosition().y) * 100f)} cm",
+				", knee level ${deg(legTweaksConfig.kneeLevel)} deg, knee height left - right ${"%.1f".format((leftUpperLegBone.getTailPosition().y - rightUpperLegBone.getTailPosition().y) * 100f)} cm$batteries",
 		)
 	}
 	private var lastSittingLog = 0L
+
+	/** The voltages, to adjust the battery curve (TrackersUDPServer) to the real trackers */
+	private val batteries: String
+		get() = ", batteries ${trackersToReset.mapNotNull { it?.batteryVoltage }.joinToString(" ") { "%.2f".format(it) }} V"
 
 	/** Feet sent to SteamVR: gap seen from the hips, and how far they are held */
 	private fun logStanding() {
@@ -2393,7 +2404,7 @@ class HumanSkeleton(
 		val heldRight = right - rightFootTrackerBone.getTailPosition()
 		LogManager.info(
 			"[HumanSkeleton] Standing: feet ${cm(-gap.x)} cm apart, left ${cm(-gap.z)} cm ahead" +
-				", held off by ${cm(heldLeft.len())} and ${cm(heldRight.len())} cm",
+				", held off by ${cm(heldLeft.len())} and ${cm(heldRight.len())} cm$batteries",
 		)
 	}
 

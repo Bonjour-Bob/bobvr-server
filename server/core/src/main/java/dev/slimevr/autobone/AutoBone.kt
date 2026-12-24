@@ -281,7 +281,7 @@ class AutoBone(private val server: VRServer) {
 		for (entry in offsets.entries) {
 			entry.setValue(entry.value * estimatedHeight)
 		}
-		limitToHumanProportions()
+		if (server.humanPoseManager.skeleton.modCorrections) limitToHumanProportions()
 
 		LogManager
 			.info(

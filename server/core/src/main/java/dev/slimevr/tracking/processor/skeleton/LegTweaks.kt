@@ -109,7 +109,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		// Safety: a foot slid slowly on the floor still follows the tracker
 		// Under half the feet gap: at 0.3 the body could turn half around with the
 		// feet still held, crossed. Squats and hip sways stay under 0.12.
-		private const val IMU_LOCK_MAX_DRIFT = 0.15f // m, sideways from the lock
+		private const val IMU_LOCK_MAX_DRIFT = 0.15f // m, sideways from the lock, times holdStrength
 
 		private const val IMU_RELOCK_MAX_OFFSET = 0.05f // m, back near the tracker first
 
@@ -134,15 +134,6 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		private const val SEATED_SHIN_UPRIGHT = 0.75f // shin within ~40 deg of upright (not a squat)
 		private const val SEATED_UNLOCK_SLIDE = 0.06f // m
 		private const val SEATED_LEG_STILL_SPEED = 0.1f // m/s, relock once the leg stops
-
-		// shortcut: the v21 protocol has no free setting for a mod profile, so
-		// the lap dance profile is marked by a skating correction strength the
-		// sliders can't reach (10 % steps). Upgrade if the mod gets its own field.
-		const val LAP_DANCE_MARK = 0.35f
-
-		// Lap dance: the floor is used a lot, so it lets the legs sink less
-		// under it when the hips are low (normally up to 30 cm)
-		private const val LAP_DANCE_DISENGAGEMENT_OFFSET = 0.15f
 	}
 
 	// state variables
@@ -174,9 +165,12 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 	private var rightToeTouched = false
 	private var localizerMode = false
 
-	/** SlimeVR Mod: lap dance profile on (see LAP_DANCE_MARK) */
-	var lapDance = false
-		private set
+	/**
+	 * SlimeVR Mod: how far and how fast a held foot can be pulled before it lets
+	 * go, from the correction strength: 1 at the defaults (20 to 30 %), half of it
+	 * at 10 %, twice at 100 %
+	 */
+	private var holdStrength = 1f
 
 	// SlimeVR Mod: foot lock from the foot trackers
 	private class ImuFootLock {
@@ -274,7 +268,8 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		if (config == null) return
 
 		updateHyperParameters(config!!.correctionStrength)
-		lapDance = abs(config!!.correctionStrength - LAP_DANCE_MARK) < 0.001f
+		val strength = config!!.correctionStrength
+		holdStrength = (strength / 0.2f).coerceAtMost(1f) + ((strength - 0.3f) / 0.7f).coerceAtLeast(0f)
 		floorClipEnabled =
 			skeleton.humanPoseManager.getToggle(SkeletonConfigToggles.FLOOR_CLIP)
 		alwaysUseFloorclip = config!!.alwaysUseFloorclip
@@ -299,7 +294,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 
 		// SlimeVR Mod: lying in bed the floor means nothing (feet and knees
 		// were pushed up and the feet turned flat now and then: jerky legs)
-		val inBed = skeleton.modCorrections && !isPelvisUpright() && !lapDance
+		val inBed = skeleton.modCorrections && !isPelvisUpright()
 
 		// correct foot rotation's (Foot plant & Toe snap)
 		if ((footPlantEnabled || toeSnapEnabled) && !inBed) correctFootRotations()
@@ -640,12 +635,13 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 			leftFootRotation,
 			leftFootAcceleration,
 			dt,
-			(leftKneeling && !lapDance) || !holdFeet,
+			leftKneeling || !holdFeet,
 			isSeated(skeleton.leftUpperLegBone, skeleton.leftLowerLegBone),
 			leftFootPosition - hipPosition,
 			rightOld.y,
 		)
-		leftKneePosition += kneeShift(leftFootPosition - leftOld, leftKneeling)
+		// Sideways the knee already follows the foot (solveLowerBody)
+		leftKneePosition += Vector3(0f, leftFootPosition.y - leftOld.y, 0f)
 
 		val rightKneeling = isKneeling(rightKneePosition, rightFootPosition)
 		rightFootPosition = imuLockFoot(
@@ -654,12 +650,12 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 			rightFootRotation,
 			rightFootAcceleration,
 			dt,
-			(rightKneeling && !lapDance) || !holdFeet,
+			rightKneeling || !holdFeet,
 			isSeated(skeleton.rightUpperLegBone, skeleton.rightLowerLegBone),
 			rightFootPosition - hipPosition,
 			leftOld.y,
 		)
-		rightKneePosition += kneeShift(rightFootPosition - rightOld, rightKneeling)
+		rightKneePosition += Vector3(0f, rightFootPosition.y - rightOld.y, 0f)
 
 		// Both feet brought up or down together: it's the whole body that was too
 		// low or too high, so the hips follow instead of the legs bending
@@ -687,18 +683,6 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		val push = toLeft * ((PLANTED_FEET_MIN_GAP - sideways) / 2f * share)
 		leftImuLock.lockPosition += push
 		rightImuLock.lockPosition -= push
-	}
-
-	/**
-	 * SlimeVR Mod: how much the knee moves with the locked foot. Sideways the
-	 * knee already follows the foot (solveLowerBody), so only the height,
-	 * except kneeling in lap dance: the shin lies on the floor, the knee
-	 * stays put with the foot.
-	 */
-	private fun kneeShift(footShift: Vector3, kneeling: Boolean): Vector3 = if (lapDance && kneeling) {
-		footShift
-	} else {
-		Vector3(0f, footShift.y, 0f)
 	}
 
 	/**
@@ -748,7 +732,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		// With gravity in it the sideways part can't be trusted, no slide then
 		val sideways = if (acceleration.len() > 5f) Vector3.NULL else Vector3(acceleration.x, 0f, acceleration.z)
 		state.slideVelocity = (state.slideVelocity + sideways * dt) * exp(-dt / IMU_SLIDE_MEMORY)
-		val sliding = state.slideVelocity.len() > IMU_UNLOCK_SLIDE_SPEED
+		val sliding = state.slideVelocity.len() > IMU_UNLOCK_SLIDE_SPEED * holdStrength
 		val shown = position - state.previousPosition
 		state.previousPosition = position
 		val footSpeed = sqrt(shown.x * shown.x + shown.z * shown.z) / dt
@@ -771,7 +755,8 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		val drift = state.lockPosition - position
 		// Seated, a foot can really be lifted while staying flat
 		val maxHeight = if (state.onFloor && !seated) PLANTED_MAX_HEIGHT else IMU_LOCK_MAX_HEIGHT
-		val drifted = drift.x * drift.x + drift.z * drift.z > IMU_LOCK_MAX_DRIFT * IMU_LOCK_MAX_DRIFT ||
+		val maxDrift = IMU_LOCK_MAX_DRIFT * holdStrength
+		val drifted = drift.x * drift.x + drift.z * drift.z > maxDrift * maxDrift ||
 			abs(drift.y) > maxHeight ||
 			position.y - otherHeight > IMU_LOCK_MAX_HEIGHT
 		val nearTracker = state.offset.x * state.offset.x + state.offset.z * state.offset.z <
@@ -1174,7 +1159,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 								(floorLevel - cutoff)
 							)
 					) *
-					(if (lapDance) LAP_DANCE_DISENGAGEMENT_OFFSET else MAX_DISENGAGEMENT_OFFSET)
+					MAX_DISENGAGEMENT_OFFSET
 				)
 			return false
 		}

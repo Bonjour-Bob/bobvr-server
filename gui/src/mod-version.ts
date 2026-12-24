@@ -14,6 +14,13 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
   {
     version: '0.9.4.1',
     changes: [
+      'Genoux : la correction trouvée est gardée d’une calibration à l’autre et même après un redémarrage (chez toi, l’écart est toujours du même côté). BOBvr continue de l’ajuster quand tu es assise les pieds à plat, mais plus quand tu es à moitié sur le côté.',
+      'Double tape : BOBvr attend que ta tête et ton torse ne bougent plus (1 seconde au maximum) avant de recentrer.',
+      'SteamVR : l’installeur indique quel capteur est quel pied, quel genou… pour le pilote slimevr_09.',
+      '« Force de la correction » (glissade) agit maintenant aussi avec des capteurs de pieds : plus bas, le pied se libère plus vite ; plus haut, il est tenu plus longtemps. Entre 20 et 30 %, rien ne change.',
+      'Batterie : le pourcentage suit la vraie courbe d’une batterie (avant, 40 % était affiché alors qu’elle était presque vide).',
+      'Mode OG : vraiment comme SlimeVR de base (pieds et pose allongée de Garder Aligné, bras depuis le casque, proportions automatiques, double tape).',
+      'La date et l’heure de fabrication sont affichées à côté du numéro de version, pour reconnaître chaque installeur.',
       'Debout : un pied posé ne reste plus collé au sol quand tu te tournes ou te déplaces doucement (il attendait 30 cm d’écart, maintenant 15), donc tes pieds ne finissent plus collés ou croisés.',
       'Double tape debout : les jambes sont ouvertes jusqu’à environ 26 cm entre les chevilles si elles étaient plus serrées (20 cm avant).',
       'Double tape couchée : tourner la tête sur l’oreiller ne fait plus tourner tout le corps ni les hanches de travers. BOBvr aligne maintenant la ligne du corps, même un peu relevée, roulée ou sur le côté.',

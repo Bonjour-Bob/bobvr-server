@@ -48,5 +48,31 @@ if (-not $Remove) {
 
 $json | Add-Member -NotePropertyName manifest_paths -NotePropertyValue $paths -Force
 [System.IO.File]::WriteAllText($appConfig, ($json | ConvertTo-Json -Depth 6), $utf8)
+# Le pilote range le role de chaque capteur (pied gauche...) sous son nom d'origine,
+# slimevr, meme dans sa copie slimevr_09 : SteamVR ne savait pas quel capteur est
+# quel pied. Un role deja choisi dans SteamVR n'est pas change.
+$settingsFile = Join-Path $steam "config\steamvr.vrsettings"
+if (-not $Remove -and (Test-Path $settingsFile)) {
+	try {
+		$settings = [System.IO.File]::ReadAllText($settingsFile, $utf8) | ConvertFrom-Json
+		if (-not $settings.trackers) {
+			$settings | Add-Member -NotePropertyName trackers -NotePropertyValue (New-Object PSObject) -Force
+		}
+		$added = 0
+		foreach ($role in "Chest", "Waist", "LeftElbow", "RightElbow", "LeftKnee", "RightKnee", "LeftFoot", "RightFoot") {
+			$device = "/devices/slimevr_09/human://" + ($role -creplace "(?<=[a-z])(?=[A-Z])", "_").ToUpper()
+			if ($settings.trackers.PSObject.Properties[$device]) { continue }
+			$settings.trackers | Add-Member -NotePropertyName $device -NotePropertyValue "TrackerRole_$role"
+			$added++
+		}
+		if ($added) {
+			Copy-Item $settingsFile "$settingsFile.avant-bobvr09" -Force
+			[System.IO.File]::WriteAllText($settingsFile, ($settings | ConvertTo-Json -Depth 20), $utf8)
+		}
+		Write-Host "Roles des capteurs dans SteamVR : $added ajoutes."
+	} catch {
+		Write-Host "Roles des capteurs non ajoutes : $($_.Exception.Message)"
+	}
+}
 if ($Remove) { Write-Host "SlimeVR Mod retire de SteamVR." } else { Write-Host "SlimeVR Mod enregistre dans SteamVR." }
 exit 0

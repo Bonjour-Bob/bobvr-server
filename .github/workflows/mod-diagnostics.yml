@@ -1,16 +1,8 @@
-# BOBvr : montre les erreurs de compilation / formatage / lint comme
-# annotations (lisibles sans ouvrir les logs).
 name: BOBvr Diagnostics
-
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-
 jobs:
   server:
-    name: Server compile + spotless
-    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -29,27 +21,21 @@ jobs:
           code=$?
           grep -E '^e: |error:|What went wrong' -A2 compile.log | head -40 | while IFS= read -r line; do echo "::error::${line}"; done
           exit $code
-      - name: Reset tests
-        run: ./gradlew :server:core:test --tests '*SkeletonResetTests' --tests '*PlantedFeetTests' --console=plain
+      - name: Tests
+        run: ./gradlew :server:core:test --console=plain
       - name: Resultats
         if: always()
-        run: grep -h -A1 "<failure\|<testcase" server/core/build/test-results/test/*.xml | cut -c1-300
+        run: grep -h -A1 "<failure\|<testsuite \|<testcase" server/core/build/test-results/test/*.xml | cut -c1-300 | grep -v "^--" | head -80
       - name: Spotless
         if: always()
         shell: bash
         run: |
           set +e
-          # Kotlin only (the Java formatter download is flaky). Apply the
-          # formatting and show what it changed: the user's build applies it
-          # anyway, so this only reports (an upstream file can't be fixed by it).
           ./gradlew :server:spotlessKotlinApply --console=plain > spotless.log 2>&1
-          grep -E 'not able to resolve' spotless.log | while IFS= read -r line; do echo "::notice::${line}"; done
           git diff --stat | while IFS= read -r line; do echo "::warning::${line}"; done
           git diff -U0 | grep -E '^[-+@]' | grep -v '^+++\|^---' | head -60 | while IFS= read -r line; do echo "::warning::${line}"; done
           git diff --quiet
-
   gui:
-    name: GUI lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

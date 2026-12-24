@@ -42,7 +42,7 @@ export function VersionTag() {
       }
     >
       {/* SlimeVR Mod : nom du mod a la place du numero de version */}
-      BOBvr-Beta v{MOD_VERSION} by Bonjour-
+      BOBvr-Beta v{MOD_VERSION} ({__BUILD_DATE__}) by Bonjour-
     </div>
   );
 }

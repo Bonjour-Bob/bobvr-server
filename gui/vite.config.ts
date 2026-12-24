@@ -40,6 +40,15 @@ export default defineConfig({
     __COMMIT_HASH__: JSON.stringify(commitHash),
     __VERSION_TAG__: JSON.stringify(versionTag),
     __GIT_CLEAN__: gitClean,
+    // SlimeVR Mod : jour et heure de fabrication, pour reconnaitre l'installeur
+    __BUILD_DATE__: JSON.stringify(
+      new Date().toLocaleString('fr-FR', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    ),
   },
   plugins: [
     react({ babel: { plugins: [jotaiReactRefresh] } }),
