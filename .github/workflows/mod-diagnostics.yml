@@ -82,10 +82,12 @@ jobs:
           Copy-Item gui\public\videos\autobone.webm gui\public\videos\bob-danse.webm
       - name: Le .bat du Bureau
         shell: cmd
-        run: essai\Creer.bat < nul > bat.log 2>&1 || (powershell -Command "Get-Content bat.log -Tail 60" & exit 1)
+        run: |
+          essai\Creer.bat < nul > bat.log 2>&1 || (powershell -Command "Get-Content bat.log -Tail 60" & exit 1)
       - name: Fin du .bat
         shell: powershell
-        run: Get-Content bat.log -Tail 14 | ForEach-Object { "ESSAI bat: $_" }
+        run: |
+          Get-Content bat.log -Tail 14 | ForEach-Object { "ESSAI bat: $_" }
       - name: Installer
         shell: powershell
         run: |
