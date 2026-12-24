@@ -71,4 +71,28 @@ class PlantedFeetTests {
 		assert(kneeGap < 0.01f) { "Knees not level in the squat: $kneeGap m" }
 		assert(highest < 0.02f) { "A foot left the floor when getting up: $highest m" }
 	}
+
+	/** Turning around on the spot with steps too soft to be felt */
+	@Test
+	fun feetFollowAHalfTurn() {
+		val trackers = TestTrackerSet()
+		val feet = listOf(trackers.mkTrack(7, TrackerPosition.LEFT_FOOT), trackers.mkTrack(8, TrackerPosition.RIGHT_FOOT))
+		val hpm = HumanPoseManager(trackers.allL + feet)
+		trackers.head.position = Vector3(0f, 1.6f, 0f)
+		hpm.resetTrackersFull("Unit Test")
+
+		val (left, right) = listOf(TrackerRole.LEFT_FOOT, TrackerRole.RIGHT_FOOT).map { hpm.getComputedTracker(it) }
+		val start = System.nanoTime()
+		var time = 0f
+		while (time < 4.5f) {
+			time = (System.nanoTime() - start) / 1e9f
+			val turn = Quaternion.rotationAroundYAxis(FastMath.PI * ((time - 0.5f) / 3f).coerceIn(0f, 1f))
+			(trackers.allL + feet).forEach { it.setRotation(turn) }
+			hpm.update()
+			Thread.sleep(8)
+		}
+		// Facing back, the left foot is on the +X side
+		val gap = left.position.x - right.position.x
+		assert(gap > 0.18f) { "Feet stuck or crossed after a half turn: $gap m" }
+	}
 }

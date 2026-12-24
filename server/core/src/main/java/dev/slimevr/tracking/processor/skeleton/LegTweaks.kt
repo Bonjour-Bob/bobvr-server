@@ -107,9 +107,11 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		private const val IMU_RELOCK_MAX_FOOT_SPEED = 0.15f // m/s
 
 		// Safety: a foot slid slowly on the floor still follows the tracker
-		private const val IMU_LOCK_MAX_DRIFT = 0.3f // m, sideways from the lock
+		// Under half the feet gap: at 0.3 the body could turn half around with the
+		// feet still held, crossed. Squats and hip sways stay under 0.12.
+		private const val IMU_LOCK_MAX_DRIFT = 0.15f // m, sideways from the lock
 
-		private const val IMU_RELOCK_MAX_OFFSET = 0.1f // m, back near the tracker first
+		private const val IMU_RELOCK_MAX_OFFSET = 0.05f // m, back near the tracker first
 
 		// A held foot that is about flat is on the floor. The computed height is
 		// off by up to ~10 cm in a squat, on a chair, getting up fast (the headset
@@ -123,7 +125,7 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		private const val PLANTED_MAX_HIP_SHIFT = 0.06f // m
 
 		// Two feet side by side on the floor can't be closer than this
-		private const val PLANTED_FEET_MIN_GAP = 0.16f // m
+		private const val PLANTED_FEET_MIN_GAP = 0.2f // m
 
 		// Seated, a foot slid on the floor (without lifting it) doesn't tilt
 		// or shake: it is seen by the leg changing shape, the foot moving
