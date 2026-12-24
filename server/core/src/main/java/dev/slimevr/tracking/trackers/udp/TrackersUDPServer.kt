@@ -496,10 +496,7 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 					if (packet.voltage!! > 2f && packet.voltage!! < 6f) {
 						// Recompute the level from the voltage with our own calibration
 						// instead of trusting the firmware's percentage
-						val level = (
-							(packet.voltage!! - BATTERY_EMPTY_VOLTAGE) /
-								(BATTERY_FULL_VOLTAGE - BATTERY_EMPTY_VOLTAGE)
-							).coerceIn(0f, 1f)
+						val level = batteryCharge(packet.voltage!!)
 						// Assuming floor when converting to int
 						it.batteryLevel = if (level < 0.01f) -1f else level * 100
 					} else {
@@ -663,9 +660,31 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 	}
 
 	companion object {
-		// Battery calibration: voltage read at 0% and at 100%
-		private const val BATTERY_EMPTY_VOLTAGE = 3.00f
-		private const val BATTERY_FULL_VOLTAGE = 4.20f
+		// SlimeVR Mod: usual discharge curve of a LiPo cell (volts, charge). It
+		// stays around 3.7-3.9 V then falls fast: the straight line used before
+		// still showed 40 % when nearly empty.
+		private val BATTERY_CURVE = listOf(
+			3.0f to 0f,
+			3.5f to 0.05f,
+			3.6f to 0.1f,
+			3.7f to 0.2f,
+			3.75f to 0.33f,
+			3.8f to 0.45f,
+			3.9f to 0.64f,
+			4.0f to 0.78f,
+			4.1f to 0.9f,
+			4.2f to 1f,
+		)
+
+		/** SlimeVR Mod: charge (0 to 1) of a tracker from its battery voltage */
+		fun batteryCharge(voltage: Float): Float {
+			val above = BATTERY_CURVE.indexOfFirst { it.first >= voltage }
+			if (above < 0) return 1f
+			if (above == 0) return 0f
+			val (lowVolts, lowCharge) = BATTERY_CURVE[above - 1]
+			val (highVolts, highCharge) = BATTERY_CURVE[above]
+			return lowCharge + (highCharge - lowCharge) * (voltage - lowVolts) / (highVolts - lowVolts)
+		}
 
 		/**
 		 * Change between IMU axes and OpenGL/SteamVR axes

@@ -41,6 +41,7 @@ export type DanceForm = {
     enforceConstraints: boolean;
     // SlimeVR Mod : corrections du mod (false = comportement officiel)
     modCorrections?: boolean;
+    forceArmsFromHmd?: boolean;
   };
   legTweaks: { correctionStrength: number };
   drift: {
@@ -115,6 +116,7 @@ const ORIGIN_PRESET: DanceForm = {
     extendedKnee: true,
     enforceConstraints: true,
     modCorrections: false,
+    forceArmsFromHmd: true,
   },
   legTweaks: { correctionStrength: 0.3 },
   drift: { enabled: false, prediction: false, amount: 0.8, maxResets: 6 },
@@ -232,6 +234,7 @@ function formFromSettings(s: SettingsResponseT): DanceForm {
       extendedKnee: !!t?.extendedKnee,
       enforceConstraints: !!t?.enforceConstraints,
       modCorrections: t?.correctConstraints ?? true,
+      forceArmsFromHmd: !!t?.forceArmsFromHmd,
     },
     legTweaks: {
       correctionStrength: s.modelSettings?.legTweaks?.correctionStrength || 0.3,
@@ -267,7 +270,10 @@ export function buildDanceRequest(
     values.toggles.extendedSpine,
     values.toggles.extendedPelvis,
     values.toggles.extendedKnee,
-    !!old?.forceArmsFromHmd,
+    // Sinon celui de l'utilisateur, garde pendant un autre profil
+    values.toggles.forceArmsFromHmd ??
+      readBackup()?.toggles.forceArmsFromHmd ??
+      !!old?.forceArmsFromHmd,
     values.toggles.floorClip,
     values.toggles.skatingCorrection,
     values.toggles.toeSnap,

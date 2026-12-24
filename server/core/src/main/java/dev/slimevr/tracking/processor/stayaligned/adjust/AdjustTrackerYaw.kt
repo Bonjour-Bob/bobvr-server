@@ -125,7 +125,7 @@ object AdjustTrackerYaw {
 		val centerYaw = CenterYaw.ofSkeleton(trackers) ?: return
 
 		val pose = PlayerPose.ofTrackers(trackers)
-		val relaxedPose = RelaxedPose.forPose(pose, config) ?: return
+		val relaxedPose = RelaxedPose.forPose(pose, config, trackers.skeleton.modCorrections) ?: return
 
 		adjustByError(tracker, yawCorrection) {
 			YawErrors().also {

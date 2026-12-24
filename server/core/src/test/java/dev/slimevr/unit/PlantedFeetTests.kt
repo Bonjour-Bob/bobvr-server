@@ -1,6 +1,7 @@
 package dev.slimevr.unit
 
 import com.jme3.math.FastMath
+import dev.slimevr.config.LegTweaksConfig
 import dev.slimevr.tracking.processor.HumanPoseManager
 import dev.slimevr.tracking.trackers.TrackerPosition
 import dev.slimevr.tracking.trackers.TrackerRole
@@ -94,5 +95,74 @@ class PlantedFeetTests {
 		// Facing back, the left foot is on the +X side
 		val gap = left.position.x - right.position.x
 		assert(gap > 0.18f) { "Feet stuck or crossed after a half turn: $gap m" }
+	}
+
+	/** The left thigh read 7 deg too bent, before and after a new calibration */
+	@Test
+	fun kneesStayLevelAfterAFullReset() {
+		val trackers = TestTrackerSet()
+		val feet = listOf(trackers.mkTrack(7, TrackerPosition.LEFT_FOOT), trackers.mkTrack(8, TrackerPosition.RIGHT_FOOT))
+		val hpm = HumanPoseManager(trackers.allL + feet)
+		val thighLength = hpm.skeleton.leftUpperLegBone.length
+		val shinLength = hpm.skeleton.leftLowerLegBone.length
+		val (left, right) = listOf(TrackerRole.LEFT_KNEE, TrackerRole.RIGHT_KNEE).map { hpm.getComputedTracker(it) }
+
+		// Knee height gap after squatting for some time, right after a full reset
+		fun kneeGapAfter(seconds: Float): Float {
+			(trackers.allL + feet).forEach { it.setRotation(Quaternion.IDENTITY) }
+			trackers.head.position = Vector3(0f, 1.6f, 0f)
+			hpm.resetTrackersFull("Unit Test")
+			hpm.update()
+			val thigh = 50f * FastMath.DEG_TO_RAD
+			val shin = asin(sin(thigh) * thighLength / shinLength)
+			trackers.head.position = Vector3(0f, 1.6f - thighLength * (1f - cos(thigh)) - shinLength * (1f - cos(shin)), 0f)
+			trackers.leftThigh.setRotation(Quaternion.rotationAroundXAxis(-(thigh + 7f * FastMath.DEG_TO_RAD)))
+			trackers.rightThigh.setRotation(Quaternion.rotationAroundXAxis(-thigh))
+			trackers.leftCalf.setRotation(Quaternion.rotationAroundXAxis(shin))
+			trackers.rightCalf.setRotation(Quaternion.rotationAroundXAxis(shin))
+			val start = System.nanoTime()
+			while (System.nanoTime() - start < seconds * 1e9f) {
+				hpm.update()
+				Thread.sleep(8)
+			}
+			return abs(left.position.y - right.position.y)
+		}
+		val first = kneeGapAfter(0.05f)
+		kneeGapAfter(6f)
+		val again = kneeGapAfter(0.05f)
+		assert(first > 0.03f) { "The test must start with uneven knees: $first m" }
+		assert(again < 0.01f) { "Knees uneven again after a full reset: $again m" }
+	}
+
+	/** The body gliding slowly to the side, the foot trackers don't feel it */
+	@Test
+	fun correctionStrengthSetsHowFarAFootIsHeld() {
+		fun held(strength: Float): Float {
+			val trackers = TestTrackerSet()
+			val feet = listOf(trackers.mkTrack(7, TrackerPosition.LEFT_FOOT), trackers.mkTrack(8, TrackerPosition.RIGHT_FOOT))
+			val hpm = HumanPoseManager(trackers.allL + feet)
+			hpm.skeleton.legTweaks.setConfig(LegTweaksConfig().apply { correctionStrength = strength })
+			trackers.head.position = Vector3(0f, 1.6f, 0f)
+			hpm.resetTrackersFull("Unit Test")
+			hpm.update()
+			val foot = hpm.getComputedTracker(TrackerRole.LEFT_FOOT)
+			val from = foot.position.x
+			var furthest = 0f
+			val start = System.nanoTime()
+			var time = 0f
+			while (time < 4f) {
+				time = (System.nanoTime() - start) / 1e9f
+				val glide = 0.1f * (time - 0.5f).coerceAtLeast(0f)
+				trackers.head.position = Vector3(glide, 1.6f, 0f)
+				hpm.update()
+				furthest = maxOf(furthest, from + glide - foot.position.x)
+				Thread.sleep(8)
+			}
+			return furthest
+		}
+		val (low, normal, high) = listOf(0.1f, 0.2f, 1f).map { held(it) }
+		assert(low in 0.06f..0.09f) { "10 %: held for $low m" }
+		assert(normal in 0.13f..0.17f) { "20 %: held for $normal m" }
+		assert(high in 0.27f..0.33f) { "100 %: held for $high m" }
 	}
 }

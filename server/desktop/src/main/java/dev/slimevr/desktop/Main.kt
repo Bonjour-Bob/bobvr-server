@@ -44,6 +44,7 @@ import java.net.DatagramSocket
 import java.net.ServerSocket
 import java.nio.file.Files
 import java.nio.file.Paths
+import java.text.SimpleDateFormat
 import javax.swing.JOptionPane
 import kotlin.concurrent.thread
 import kotlin.io.path.Path
@@ -114,7 +115,10 @@ fun main(args: Array<String>) {
 		e1.printStackTrace()
 	}
 	LogManager.info("Using log folder: $dir")
-	LogManager.info("Running version $VERSION")
+	// SlimeVR Mod: the version comes from git, which the user's build folder doesn't
+	// follow. The date of the jar tells the builds apart.
+	val jar = File(VRServer::class.java.protectionDomain.codeSource.location.toURI())
+	LogManager.info("Running version $VERSION, built ${SimpleDateFormat("dd/MM/yyyy HH:mm").format(jar.lastModified())}")
 	if (!SystemUtils.isJavaVersionAtLeast(org.apache.commons.lang3.JavaVersion.JAVA_17)) {
 		LogManager.severe("SlimeVR start-up error! A minimum of Java 17 is required.")
 		JOptionPane

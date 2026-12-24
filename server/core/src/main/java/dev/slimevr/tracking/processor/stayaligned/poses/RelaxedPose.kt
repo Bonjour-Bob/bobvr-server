@@ -26,6 +26,7 @@ class RelaxedPose(
 		fun forPose(
 			playerPose: PlayerPose,
 			config: StayAlignedConfig,
+			modCorrections: Boolean,
 		) = when (playerPose) {
 			PlayerPose.STANDING -> {
 				val poseConfig = config.standingRelaxedPose
@@ -33,7 +34,7 @@ class RelaxedPose(
 					RelaxedPose(
 						Angle.ofDeg(poseConfig.upperLegAngleInDeg),
 						Angle.ofDeg(poseConfig.lowerLegAngleInDeg),
-						naturalFoot(poseConfig.footAngleInDeg),
+						naturalFoot(poseConfig.footAngleInDeg, modCorrections),
 					)
 				} else {
 					null
@@ -46,7 +47,7 @@ class RelaxedPose(
 					RelaxedPose(
 						Angle.ofDeg(poseConfig.upperLegAngleInDeg),
 						Angle.ofDeg(poseConfig.lowerLegAngleInDeg),
-						naturalFoot(poseConfig.footAngleInDeg),
+						naturalFoot(poseConfig.footAngleInDeg, modCorrections),
 					)
 				} else {
 					null
@@ -57,7 +58,7 @@ class RelaxedPose(
 			PlayerPose.LYING_ON_BACK,
 			-> {
 				// SlimeVR Mod: lying in bed has its own pose once recorded
-				val poseConfig = if (playerPose == PlayerPose.LYING_ON_BACK && config.lyingRelaxedPose.enabled) {
+				val poseConfig = if (modCorrections && playerPose == PlayerPose.LYING_ON_BACK && config.lyingRelaxedPose.enabled) {
 					config.lyingRelaxedPose
 				} else {
 					config.flatRelaxedPose
@@ -85,7 +86,7 @@ class RelaxedPose(
 		 * are always about straight in it. Pulled there, feet really turned out
 		 * end up turned in and going through each other.
 		 */
-		private fun naturalFoot(recordedDeg: Float): Angle = Angle.ofDeg(max(recordedDeg, 10f))
+		private fun naturalFoot(recordedDeg: Float, modCorrections: Boolean): Angle = Angle.ofDeg(if (modCorrections) max(recordedDeg, 10f) else recordedDeg)
 
 		/**
 		 * Gets the relaxed angles from the trackers.

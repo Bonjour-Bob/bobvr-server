@@ -16,7 +16,7 @@ import dev.slimevr.tracking.trackers.TrackerPosition
  * - Two lower legs, connected to the bottom of each corresponding upper leg
  * - Two feet, connected to the bottom of each corresponding lower leg
  */
-class TrackerSkeleton(skeleton: HumanSkeleton) {
+class TrackerSkeleton(val skeleton: HumanSkeleton) {
 
 	val allTrackers = with(skeleton) {
 		listOfNotNull(

@@ -573,7 +573,8 @@ class RPCHandler(private val api: ProtocolAPI) : ProtocolHandler<RpcMessageHeade
 		// SlimeVR Mod: the flat pose recorded while lying on the back is the
 		// lying pose (same detection Stay Aligned uses), the floor pose stays
 		val skeleton = api.server.humanPoseManager.skeleton
-		val lying = pose == StayAlignedRelaxedPose.FLAT &&
+		val lying = skeleton.modCorrections &&
+			pose == StayAlignedRelaxedPose.FLAT &&
 			PlayerPose.ofTrackers(skeleton.trackerSkeleton) == PlayerPose.LYING_ON_BACK
 
 		val poseConfig =
