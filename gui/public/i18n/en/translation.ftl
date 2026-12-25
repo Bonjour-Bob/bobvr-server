@@ -543,9 +543,9 @@ settings-general-tracker_mechanics-filtering-type = Filtering type
 settings-general-tracker_mechanics-filtering-type-none = No filtering
 settings-general-tracker_mechanics-filtering-type-none-description = Use rotations as is. Will not do any filtering.
 settings-general-tracker_mechanics-filtering-type-smoothing = Smoothing
-settings-general-tracker_mechanics-filtering-type-smoothing-description = Smooths movements but adds some latency.
+settings-general-tracker_mechanics-filtering-type-smoothing-description = Smooths movements and makes up for most of its delay. Lower = faster (10% dance, 50% normal).
 settings-general-tracker_mechanics-filtering-type-prediction = Prediction
-settings-general-tracker_mechanics-filtering-type-prediction-description = Reduces latency and makes movements more snappy, but may increase jitter.
+settings-general-tracker_mechanics-filtering-type-prediction-description = Predicts movements (former BOBvr setting, 20%).
 settings-general-tracker_mechanics-filtering-amount = Amount
 settings-general-tracker_mechanics-yaw-reset-smooth-time = Yaw reset smooth time (0s disables smoothing)
 settings-general-tracker_mechanics-drift_compensation = Drift compensation

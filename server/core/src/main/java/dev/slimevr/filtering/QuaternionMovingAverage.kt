@@ -4,6 +4,8 @@ import com.jme3.system.NanoTimer
 import dev.slimevr.VRServer
 import io.github.axisangles.ktmath.Quaternion
 import io.github.axisangles.ktmath.Quaternion.Companion.IDENTITY
+import io.github.axisangles.ktmath.Vector3
+import kotlin.math.exp
 
 // influences the range of smoothFactor.
 private const val SMOOTH_MULTIPLIER = 42f
@@ -26,6 +28,16 @@ private const val JUMP_RADIANS = 0.5f // ~30 deg
 // SlimeVR Mod: how long the glide after a gap or a jump lasts
 private const val GLIDE_SECONDS = 0.12f
 
+// SlimeVR Mod: smoothing that makes up for its own delay. The output follows
+// (this fast, 1/s, by amount) where the tracker will be LEAD_SECONDS from now
+// at its current speed, so it is as smooth as a slow filter without its delay.
+// Tuned on real recordings with an irregular Wi-Fi: the amount 0.5 is 8 ms
+// ahead of the prediction at 0.2 and a bit smoother, 0.1 is 18 ms ahead.
+private const val FOLLOW_MAX = 35f
+private const val FOLLOW_AMOUNT = 25f
+private const val LEAD_SECONDS = 0.028f
+private const val SPEED_SECONDS = 0.03f // the speed is averaged over this long
+
 class QuaternionMovingAverage(
 	val type: TrackerFilters,
 	var amount: Float = 0f,
@@ -46,8 +58,13 @@ class QuaternionMovingAverage(
 	private var rotBuffer: CircularArrayList<Quaternion>? = null
 	private var latestQuaternion = IDENTITY
 	private var smoothingQuaternion = IDENTITY
-	private val fpsTimer = if (VRServer.instanceInitialized) VRServer.instance.fpsTimer else NanoTimer()
+	internal val fpsTimer = if (VRServer.instanceInitialized) VRServer.instance.fpsTimer else NanoTimer()
 	private var timeSinceUpdate = 0f
+
+	// SlimeVR Mod: speed of the tracker (rad/s, its own axes). The packets come
+	// in bunches, so it is taken from their average interval, not from each one
+	private var speed = Vector3.NULL
+	private var packetSeconds = 0.01f
 
 	init {
 		// amount should range from 0 to 1.
@@ -84,7 +101,7 @@ class QuaternionMovingAverage(
 
 				// SlimeVR Mod: no packet for a while (Wi-Fi hiccup): stop
 				// extrapolating, the last movement isn't going on
-				val target = if (fluidGaps && secondsSinceLastPacket() > GAP_SECONDS) latestQuaternion else predictRot
+				val target = if (modFiltering && secondsSinceLastPacket() > GAP_SECONDS) latestQuaternion else predictRot
 
 				// Calculate how much to slerp
 				// Limit slerp by a reasonable amount so low TPS doesn't break tracking
@@ -93,6 +110,12 @@ class QuaternionMovingAverage(
 				// Slerps the target rotation to that predicted rotation by amt
 				innerQuaternion = innerQuaternion.interpQ(target, amt)
 			}
+		} else if (type == TrackerFilters.SMOOTHING && modFiltering) {
+			val age = secondsSinceLastPacket()
+			// Same as above: nothing to extrapolate during a gap
+			val target = if (age > GAP_SECONDS) latestQuaternion else latestQuaternion * Quaternion.fromRotationVector(speed * (LEAD_SECONDS + age))
+			val follow = FOLLOW_MAX - FOLLOW_AMOUNT * amount.coerceAtMost(1f)
+			innerQuaternion = innerQuaternion.interpQ(target, 1f - exp(-follow * fpsTimer.timePerFrame))
 		} else if (type == TrackerFilters.SMOOTHING) {
 			// Make it framerate-independent
 			timeSinceUpdate += fpsTimer.timePerFrame
@@ -131,13 +154,19 @@ class QuaternionMovingAverage(
 		// SlimeVR Mod: first packet after a Wi-Fi hiccup, or a sudden jump
 		val gap = secondsSinceLastPacket()
 		lastPacketNanos = System.nanoTime()
-		val catchUp = fluidGaps &&
+		val catchUp = modFiltering &&
 			type != TrackerFilters.NONE &&
 			(gap > GAP_SECONDS || oldQ.angleToR(newQ) > JUMP_RADIANS)
 		if (catchUp) {
 			glideFrom = filteredQuaternion
 			glideElapsed = 0f
 			glideActive = true
+			speed = Vector3.NULL
+		} else if (newQ != oldQ) {
+			// Never under 5 ms: packets waiting during a hiccup all come at once
+			packetSeconds = (packetSeconds + (gap - packetSeconds) * 0.02f).coerceAtLeast(0.005f)
+			val turn = (oldQ.inv() * newQ).toRotationVector()
+			speed += (turn / packetSeconds - speed) * (1f - exp(-packetSeconds / SPEED_SECONDS))
 		}
 
 		if (type == TrackerFilters.PREDICTION) {
@@ -169,12 +198,13 @@ class QuaternionMovingAverage(
 	 */
 	companion object {
 		/**
-		 * SlimeVR Mod: smooth catch-up after Wi-Fi hiccups. Off in the
-		 * "Origine" profile (mod corrections off), like the official version.
+		 * SlimeVR Mod: smooth catch-up after Wi-Fi hiccups, and smoothing that
+		 * makes up for its delay. Off in the "Origine" profile (mod corrections
+		 * off), like the official version.
 		 */
 		@JvmStatic
 		@Volatile
-		var fluidGaps = true
+		var modFiltering = true
 	}
 
 	@Synchronized
@@ -189,6 +219,7 @@ class QuaternionMovingAverage(
 		filteredQuaternion = rot
 		innerQuaternion = rot
 		glideActive = false
+		speed = Vector3.NULL
 		lastPacketNanos = 0L
 		addQuaternion(rot)
 	}

@@ -63,9 +63,9 @@ export type DanceForm = {
 // v5 : plus de blocage au sol ni de pied a plat (le pied restait accroche au
 // sol puis se liberait d'un coup en le levant)
 // v6 : correction de glissade revenue, relachement des pieds en douceur
-const DANCE_PRESET_VERSION = '6';
+const DANCE_PRESET_VERSION = '7';
 const DANCE_PRESET: DanceForm = {
-  filtering: { type: FilteringType.PREDICTION.toString(), amount: 0.2 },
+  filtering: { type: FilteringType.SMOOTHING.toString(), amount: 0.1 },
   toggles: {
     floorClip: false,
     skatingCorrection: true,
@@ -83,10 +83,9 @@ const DANCE_PRESET: DanceForm = {
 
 // Mode normal (reglages de base) : les options des jambes du mode danse
 // (genoux etendus, glissade corrigee avec relachement en douceur), recentrage
-// par double tap en douceur, et un lissage leger a la place de la prediction
-// pour que plier le genou et lever la jambe soit moins brusque.
+// par double tap en douceur, et un lissage plus doux que celui du mode danse.
 const ONE_TO_ONE_PRESET: DanceForm = {
-  filtering: { type: FilteringType.SMOOTHING.toString(), amount: 0.25 },
+  filtering: { type: FilteringType.SMOOTHING.toString(), amount: 0.5 },
   toggles: {
     floorClip: false,
     skatingCorrection: true,
@@ -161,7 +160,9 @@ const ONE_TO_ONE_DEFAULT_KEY = 'slimevr-mod-1to1-default';
 // genoux etendus ni le double tap en douceur)
 // v9 : remet ces reglages, perdus a cause d'une sauvegarde faite avec des
 // reglages incomplets (tout coupe, prediction, double tap sec)
-const ONE_TO_ONE_DEFAULT_VERSION = '9';
+// v10 : seulement le nouveau lissage (il compense son retard), le reste des
+// reglages de l'utilisateur ne change pas
+const ONE_TO_ONE_DEFAULT_VERSION = '10';
 
 function needsOneToOneDefault(): boolean {
   try {
@@ -172,6 +173,11 @@ function needsOneToOneDefault(): boolean {
   } catch {
     return false;
   }
+}
+
+// v9 deja applique : il ne manque que le nouveau lissage
+function onlyNeedsNewSmoothing(): boolean {
+  return localStorage.getItem(ONE_TO_ONE_DEFAULT_KEY) === '9';
 }
 
 function markOneToOneDefault() {
@@ -359,7 +365,24 @@ export function useModProfiles() {
 
     // First start of this version: back to normal mode with the new base
     // settings (the settings saved by older versions are dropped)
-    if (needsOneToOneDefault()) {
+    if (needsOneToOneDefault() && onlyNeedsNewSmoothing()) {
+      markOneToOneDefault();
+      const filtering = ONE_TO_ONE_PRESET.filtering;
+      const saved = readBackup();
+      if (saved) {
+        // Un profil est allume : pour quand il sera eteint
+        localStorage.setItem(
+          BACKUP_KEY,
+          JSON.stringify({ ...saved, filtering })
+        );
+      } else {
+        sendRPCPacket(
+          RpcMessage.ChangeSettingsRequest,
+          buildDanceRequest({ ...formFromSettings(s), filtering }, s)
+        );
+        sendRPCPacket(RpcMessage.SettingsRequest, new SettingsRequestT());
+      }
+    } else if (needsOneToOneDefault()) {
       markOneToOneDefault();
       clearBackup();
       profile = null;
@@ -549,10 +572,10 @@ export function DanceSettings() {
         <Typography variant="main-title">Réactivité des mouvements</Typography>
         <Explain>
           Le filtrage change la façon dont les mouvements de tes capteurs sont
-          transmis. « Lissage » rend tout plus doux mais ajoute du retard,
-          gênant quand tu danses en rythme. « Prédiction » anticipe un peu le
-          mouvement pour réduire le retard, idéal pour les mouvements rapides.
-          Trop de prédiction peut faire « dépasser » les membres à l’arrêt.
+          transmis. « Lissage » rend tout plus doux et compense presque tout son
+          retard. Plus l’intensité est basse, plus c’est rapide : 10 % pour la
+          danse, 50 % en mode normal. « Prédiction » est l’ancien réglage de
+          BOBvr, avec plus de retard.
         </Explain>
         <div className="flex md:flex-row flex-col gap-3">
           <Radio
@@ -566,14 +589,14 @@ export function DanceSettings() {
             control={control}
             name="filtering.type"
             label="Lissage"
-            description="Plus doux, mais plus de retard"
+            description="Doux et rapide (conseillé)"
             value={FilteringType.SMOOTHING.toString()}
           />
           <Radio
             control={control}
             name="filtering.type"
             label="Prédiction"
-            description="Moins de retard, plus réactif"
+            description="Ancien réglage, plus de retard"
             value={FilteringType.PREDICTION.toString()}
           />
         </div>
@@ -588,7 +611,7 @@ export function DanceSettings() {
             step={0.1}
           />
         </div>
-        <Advice>Prédiction, entre 10 et 30 %</Advice>
+        <Advice>Lissage, 10 %</Advice>
       </SettingsPagePaneLayout>
 
       <SettingsPagePaneLayout icon={<WrenchIcon />} id="dance-feet">

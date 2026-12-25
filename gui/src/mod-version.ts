@@ -14,6 +14,7 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
   {
     version: '0.9.4.1',
     changes: [
+      'Lissage : nouveau calcul qui compense son propre retard. Tes jambes suivent plus vite sans trembler plus. Réglages normaux : plus doux (50 %). Profil danse : plus rapide (10 %). L’ancien réglage reste disponible : « Prédiction », 20 %.',
       'Double tape : remise comme à l’origine, la même partout (debout, assise, couchée). Tous les capteurs se remettent face à ta tête, BOBvr n’ouvre plus les jambes vers l’extérieur et n’attend plus que tu sois immobile.',
       'Pieds : un mouvement rapide (refermer les jambes, un pas vif) pouvait être pris pour un pied immobile, qui restait alors accroché jusqu’à 15 cm trop loin. Corrigé.',
       'Genoux : la correction trouvée est gardée d’une calibration à l’autre et même après un redémarrage (chez toi, l’écart est toujours du même côté). BOBvr continue de l’ajuster quand tu es assise les pieds à plat, mais plus quand tu es à moitié sur le côté.',
