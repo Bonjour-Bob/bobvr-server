@@ -25,7 +25,7 @@ jobs:
         run: ./gradlew :server:core:test --console=plain
       - name: Resultats
         if: always()
-        run: grep -h -A1 "<failure\|<testsuite \|Smoothing: |<testcase" server/core/build/test-results/test/*.xml | cut -c1-300 | grep -v "^--" | head -80
+        run: grep -h -A1 "<failure\|<testsuite \|Smoothing..dance\|<testcase" server/core/build/test-results/test/*.xml | cut -c1-300 | grep -v "^--" | head -300
       - name: Spotless
         if: always()
         shell: bash
