@@ -5,6 +5,7 @@ import dev.slimevr.config.LegTweaksConfig
 import dev.slimevr.config.MountingMethods
 import dev.slimevr.config.StayAlignedConfig
 import dev.slimevr.filtering.QuaternionMovingAverage
+import dev.slimevr.math.Angle
 import dev.slimevr.tracking.processor.Bone
 import dev.slimevr.tracking.processor.BoneType
 import dev.slimevr.tracking.processor.Constraint
@@ -13,6 +14,9 @@ import dev.slimevr.tracking.processor.HumanPoseManager
 import dev.slimevr.tracking.processor.config.SkeletonConfigToggles
 import dev.slimevr.tracking.processor.config.SkeletonConfigValues
 import dev.slimevr.tracking.processor.stayaligned.StayAligned
+import dev.slimevr.tracking.processor.stayaligned.adjust.TrackerYaw.trackerYaw
+import dev.slimevr.tracking.processor.stayaligned.poses.PlayerPose
+import dev.slimevr.tracking.processor.stayaligned.poses.RelaxedPose
 import dev.slimevr.tracking.processor.stayaligned.trackers.TrackerSkeleton
 import dev.slimevr.tracking.trackers.Tracker
 import dev.slimevr.tracking.trackers.TrackerPosition
@@ -50,6 +54,15 @@ private const val KNEE_LEVEL_MAX_FEET_GAP = 0.1f // m
 private const val KNEE_LEVEL_MAX_HIP_ROLL = 0.26f // hips rolled ~15 deg: half on the side, feet not on a floor
 private const val LYING_LEG_RAISED_START = 0.2f // leg raised more than ~12 deg: on purpose
 private const val LYING_LEG_RAISED_FULL = 0.35f // ~20 deg
+
+// SlimeVR Mod: legs kept turned out and apart by a yaw reset, see naturalLegYaw
+// and measureStance
+private const val LEG_TURNED_OUT_MAX = 35f // deg
+private const val TORSO_ALIGNED_MAX = 45f // deg
+private const val LYING_MAX_UP = 0.7f // top of the head and torso under ~45 deg up
+private const val LYING_ON_SIDE_MAX = 0.5f // facing under ~30 deg up or down
+private const val STANCE_MIN_GAP = 0.26f // m between the ankles
+private const val STANCE_SPREAD_MAX = 0.17f // rad (~10 deg)
 
 // SlimeVR Mod: how much the hip joints (and so the knees) follow the pelvis
 private const val PELVIS_TILT_ON_LEGS = 0.3f // part of the pelvis tilt / sway
@@ -622,6 +635,7 @@ class HumanSkeleton(
 
 		updateTransforms()
 		updateBones()
+		if (modCorrections && humanPoseManager.server != null) logSitting()
 		if (enforceConstraints) {
 			// TODO re-enable toggling correctConstraints once
 			// https://github.com/SlimeVR/SlimeVR-Server/issues/1297 is solved
@@ -647,7 +661,6 @@ class HumanSkeleton(
 
 		// SlimeVR Mod: never send a broken pose to SteamVR
 		keepComputedTrackersValid()
-		if (modCorrections && humanPoseManager.server != null) logSitting()
 	}
 
 	/**
@@ -710,6 +723,7 @@ class HumanSkeleton(
 		if (modCorrections && hasKneeTrackers) {
 			levelKnees()
 			levelLyingLegs()
+			spreadLegs()
 		}
 
 		// Left arm
@@ -2143,6 +2157,7 @@ class HumanSkeleton(
 		// SlimeVR Mod: standing straight, take the floor for the shin estimate
 		shinFloorCalibrateFrames = 5
 		legTweaks.resetBuffer()
+		stanceSpread = 0f
 		lastSittingLog = 0L
 		localizer.reset()
 		ikSolver.resetOffsets()
@@ -2152,6 +2167,12 @@ class HumanSkeleton(
 	@VRServerThread
 	@JvmOverloads
 	fun resetTrackersYaw(resetSourceName: String?, bodyParts: List<Int> = TrackerUtils.allBodyPartsButFingers) {
+		// SlimeVR Mod: standing or on a chair, legs all facing straight ahead look
+		// stuck together, and feet really turned out turn in as soon as they move.
+		val playerPose = PlayerPose.ofTrackers(trackerSkeleton)
+		val upright = modCorrections && (playerPose == PlayerPose.STANDING || playerPose == PlayerPose.SITTING_IN_CHAIR)
+		var extraYaw = if (upright) naturalLegYaw(RelaxedPose.forPose(playerPose, stayAlignedConfig, true)) else emptyMap()
+
 		// Resets the yaw of the trackers with the head as reference.
 		var referenceRotation = IDENTITY
 		headTracker?.let {
@@ -2163,14 +2184,119 @@ class HumanSkeleton(
 			}
 			referenceRotation = it.getRotation()
 		}
+		if (modCorrections && !upright) extraYaw = lyingYaw(referenceRotation)
+		val out = extraYaw.entries.joinToString { (tracker, yaw) -> "${tracker.trackerPosition} ${"%.0f".format(yaw)}" }
 		for (tracker in trackersToReset) {
 			// Only reset if tracker allowReset
 			if (tracker != null && tracker.allowReset && (bodyParts.isEmpty() || bodyParts.contains(tracker.trackerPosition?.bodyPart))) {
-				tracker.resetsHandler.resetYaw(referenceRotation)
+				tracker.resetsHandler.resetYaw(Quaternion.rotationAroundYAxis(Angle.ofDeg(extraYaw[tracker] ?: 0f).toRad()) * referenceRotation)
 			}
 		}
 		legTweaks.resetBuffer()
-		LogManager.info("[HumanSkeleton] Reset: yaw ($resetSourceName)")
+		if (upright && playerPose == PlayerPose.STANDING) measureStance()
+		LogManager.info("[HumanSkeleton] Reset: yaw ($resetSourceName), $playerPose, extra yaw: $out")
+	}
+
+	/**
+	 * SlimeVR Mod: lying down, turning the head on the pillow was read as turning
+	 * the whole body: a head turned 30 deg gave a body 30 deg askew. The hips were
+	 * also off when partly raised and rolled. From the feet to the top of the head
+	 * the body is in line however it's rolled, so that line is aligned instead.
+	 *
+	 * Gives the yaw (deg) to add to the head's for each tracker, nothing if the
+	 * head or the torso isn't lying.
+	 */
+	private fun lyingYaw(head: Quaternion): Map<Tracker, Float> {
+		val up = { rotation: Quaternion -> rotation.sandwich(Vector3.POS_Y) }
+		val lineYaw = { rotation: Quaternion -> up(rotation).let { Angle.ofRad(atan2(it.x, it.z)) } }
+		val torso = listOfNotNull(hipTracker, waistTracker, chestTracker, upperChestTracker, neckTracker)
+		val rotations = torso.associateWith { it.getAdjustedRotationForceStayAligned() }
+		if (torso.isEmpty() || (rotations.values + head).any { abs(up(it).y) > LYING_MAX_UP }) return emptyMap()
+
+		val headLine = lineYaw(head)
+		val headYaw = head.project(Vector3.POS_Y).let { Angle.ofRad(2f * atan2(it.y, it.w)) }
+		val turns = rotations.mapValues { (_, rotation) -> headLine - lineYaw(rotation) }
+		val hips = torso.first()
+		val facingUp = rotations.getValue(hips).sandwich(Vector3(0f, 0f, -1f)).y
+
+		return trackersToReset.filterNotNull().associateWith {
+			val yaw = when {
+				it in turns -> trackerYaw(it) + turns.getValue(it)
+
+				facingUp > LYING_ON_SIDE_MAX -> headLine
+
+				facingUp < -LYING_ON_SIDE_MAX -> headLine + Angle.ofDeg(180f)
+
+				// On the side the legs' yaw can't be read: they turn with the hips
+				else -> trackerYaw(it) + turns.getValue(hips)
+			}
+			(yaw - headYaw).toDeg()
+		}
+	}
+
+	/**
+	 * How far (deg) each leg points outwards from the hips after a yaw reset (left
+	 * is positive). Feet and legs turned out are natural (20 to 30 deg on real
+	 * logs, when the torso only drifted by a few): that's kept. Turned in, or
+	 * out too far, is drift: back to [relaxedPose].
+	 */
+	private fun naturalLegYaw(relaxedPose: RelaxedPose?): Map<Tracker, Float> {
+		val hip = hipTracker?.let { trackerYaw(it) }
+		val head = headTracker?.let { trackerYaw(it) }
+		// Not aligned at all yet: nothing to keep
+		val aligned = hip != null && head != null && abs((hip - head).toDeg()) < TORSO_ALIGNED_MAX
+		val turnedOut = { tracker: Tracker?, side: Float, relaxed: Angle? ->
+			tracker?.let {
+				val rest = max(relaxed?.toDeg() ?: 0f, 0f)
+				val now = if (aligned) (trackerYaw(it) - hip!!).toDeg() * side else rest
+				val out = if (now in rest..LEG_TURNED_OUT_MAX) now else rest
+				it to out * side
+			}
+		}
+		return listOfNotNull(
+			turnedOut(leftUpperLegTracker, 1f, relaxedPose?.upperLeg),
+			turnedOut(leftLowerLegTracker, 1f, relaxedPose?.lowerLeg),
+			turnedOut(leftFootTracker, 1f, relaxedPose?.foot),
+			turnedOut(rightUpperLegTracker, -1f, relaxedPose?.upperLeg),
+			turnedOut(rightLowerLegTracker, -1f, relaxedPose?.lowerLeg),
+			turnedOut(rightFootTracker, -1f, relaxedPose?.foot),
+		).toMap()
+	}
+
+	// SlimeVR Mod: how much each leg is opened (rad), see measureStance
+	private var stanceSpread = 0f
+
+	/**
+	 * SlimeVR Mod: legs calibrated with the feet wide apart lean in when standing
+	 * normally, down to feet going through each other. A standing yaw reset opens
+	 * both legs by what's missing.
+	 */
+	private fun measureStance() {
+		val hip = hipTracker ?: return
+		val toLeft = Quaternion.rotationAroundYAxis(trackerYaw(hip).toRad()).sandwich(-Vector3.POS_X)
+		val sideways = { tracker: Tracker?, bone: Bone ->
+			tracker?.let { (it.getAdjustedRotationForceStayAligned().sandwich(NEG_Y) dot toLeft) * bone.length } ?: 0f
+		}
+		val gap = (leftUpperLegBone.getPosition() - rightUpperLegBone.getPosition()).len() +
+			sideways(leftUpperLegTracker, leftUpperLegBone) +
+			sideways(leftLowerLegTracker, leftLowerLegBone) -
+			sideways(rightUpperLegTracker, rightUpperLegBone) -
+			sideways(rightLowerLegTracker, rightLowerLegBone)
+		val legLength = leftUpperLegBone.length + leftLowerLegBone.length
+		stanceSpread = ((STANCE_MIN_GAP - gap) / 2f / legLength).coerceIn(0f, STANCE_SPREAD_MAX)
+		LogManager.info("[HumanSkeleton] Stance: feet ${"%.0f".format(gap * 100f)} cm apart, legs opened by ${"%.1f".format(Math.toDegrees(stanceSpread.toDouble()))} deg each")
+	}
+
+	private fun spreadLegs() {
+		if (stanceSpread == 0f) return
+		val forward = hipBone.getLocalRotation().sandwich(Vector3(0f, 0f, -1f))
+		val left = Quaternion.fromRotationVector(forward * stanceSpread)
+		for (bone in listOf(leftUpperLegBone, leftKneeTrackerBone, leftLowerLegBone)) {
+			bone.setRotationRaw(left * bone.getLocalRotation())
+		}
+		for (bone in listOf(rightUpperLegBone, rightKneeTrackerBone, rightLowerLegBone)) {
+			bone.setRotationRaw(left.inv() * bone.getLocalRotation())
+		}
 	}
 
 	/**

@@ -727,8 +727,11 @@ class LegTweaks(private val skeleton: HumanSkeleton) {
 		leg: Vector3,
 		otherHeight: Float,
 	): Vector3 {
-		val accel = acceleration.len()
-		state.slideVelocity = (state.slideVelocity + Vector3(acceleration.x, 0f, acceleration.z) * dt) * exp(-dt / IMU_SLIDE_MEMORY)
+		// Some firmwares send the acceleration with gravity, some without
+		val accel = acceleration.len().let { if (it > 5f) abs(it - 9.81f) else it }
+		// With gravity in it the sideways part can't be trusted, no slide then
+		val sideways = if (acceleration.len() > 5f) Vector3.NULL else Vector3(acceleration.x, 0f, acceleration.z)
+		state.slideVelocity = (state.slideVelocity + sideways * dt) * exp(-dt / IMU_SLIDE_MEMORY)
 		val sliding = state.slideVelocity.len() > IMU_UNLOCK_SLIDE_SPEED * holdStrength
 		val shown = position - state.previousPosition
 		state.previousPosition = position
