@@ -8,6 +8,7 @@ import dev.slimevr.tracking.trackers.TrackerRole
 import io.github.axisangles.ktmath.Quaternion
 import io.github.axisangles.ktmath.Vector3
 import org.junit.jupiter.api.Test
+import kotlin.math.abs
 import kotlin.math.atan2
 
 /**
@@ -51,6 +52,13 @@ class ModAgainstOfficialTests {
 		"on the side, knees bent" to pose(onSide, onSide, listOf(onSide * limb(0f, 50f), onSide * limb(0f, -40f), onSide)),
 	)
 
+	/** How far each tracker is turned from the head: anyhow, or the legs a bit open */
+	private val headings = mapOf(
+		"anyhow" to List(8) { 34f * (it - 3.5f) },
+		"legs open" to listOf(2f, -3f, 20f, 15f, 18f, -20f, -15f, -18f),
+		"legs closed" to listOf(-2f, 3f, -12f, -8f, -10f, 12f, 8f, 10f),
+	)
+
 	private class Body(mod: Boolean) {
 		private val set = TestTrackerSet()
 		val trackers = listOf(set.chest, set.hip, set.leftThigh, set.leftCalf, set.mkTrack(7, TrackerPosition.LEFT_FOOT)) +
@@ -62,16 +70,24 @@ class ModAgainstOfficialTests {
 			set.head.position = Vector3(0f, 1.6f, 0f)
 			hpm.resetTrackersFull("Unit Test")
 			hpm.update()
+			// Recorded for Stay Aligned, a double tap must not care
+			val config = hpm.skeleton.stayAlignedConfig
+			for (recorded in listOf(config.standingRelaxedPose, config.sittingRelaxedPose, config.flatRelaxedPose)) {
+				recorded.enabled = true
+				recorded.upperLegAngleInDeg = 14f
+				recorded.lowerLegAngleInDeg = 7f
+				recorded.footAngleInDeg = 10f
+			}
 		}
 
 		// The default mounting is on the back
 		private val mount = Quaternion.rotationAroundYAxis(FastMath.PI)
 
 		/** Each tracker turned by its own wrong heading, then a double tap */
-		fun tapIn(pose: List<Quaternion>, headYaw: Float) {
-			set.head.setRotation(Quaternion.rotationAroundYAxis(headYaw))
+		fun tapIn(pose: List<Quaternion>, headings: List<Float>) {
+			set.head.setRotation(Quaternion.rotationAroundYAxis(HEAD_YAW))
 			for ((i, tracker) in trackers.withIndex()) {
-				val wrongHeading = Quaternion.rotationAroundYAxis(0.6f * (i - 3.5f))
+				val wrongHeading = Quaternion.rotationAroundYAxis(HEAD_YAW + headings[i] * FastMath.DEG_TO_RAD)
 				tracker.setRotation(mount * wrongHeading * pose[i] * mount.inv())
 			}
 			hpm.update()
@@ -89,19 +105,22 @@ class ModAgainstOfficialTests {
 	@Test
 	fun theModKeepsTheLegsWhereTheOfficialVersionPutsThem() {
 		val roles = listOf(TrackerRole.WAIST, TrackerRole.LEFT_KNEE, TrackerRole.RIGHT_KNEE, TrackerRole.LEFT_FOOT, TrackerRole.RIGHT_FOOT)
-		for ((name, pose) in poses) {
-			val (official, mod) = listOf(false, true).map { Body(it).apply { tapIn(pose, 0.5f) } }
-			for ((a, b) in official.trackers zip mod.trackers) {
-				val turned = a.getRotation().angleToR(b.getRotation()) * FastMath.RAD_TO_DEG
-				assert(turned < 0.5f) { "$name: the double tap turned ${a.name} $turned deg away from the official one" }
-			}
-			for ((a, b) in official.legs zip mod.legs) {
-				val turned = a.getGlobalRotation().angleToR(b.getGlobalRotation()) * FastMath.RAD_TO_DEG
-				assert(turned < 5f) { "$name: ${a.boneType} turned by $turned deg" }
-			}
-			for (role in roles) {
-				val moved = (official.hpm.getComputedTracker(role).position - mod.hpm.getComputedTracker(role).position).len()
-				assert(moved < 0.08f) { "$name: $role moved by $moved m" }
+		for ((poseName, pose) in poses) {
+			for ((heading, turns) in headings) {
+				val name = "$poseName, $heading"
+				val (official, mod) = listOf(false, true).map { Body(it).apply { tapIn(pose, turns) } }
+				for ((a, b) in official.trackers zip mod.trackers) {
+					val turned = a.getRotation().angleToR(b.getRotation()) * FastMath.RAD_TO_DEG
+					assert(turned < 0.5f) { "$name: the double tap turned ${a.name} $turned deg away from the official one" }
+				}
+				for ((a, b) in official.legs zip mod.legs) {
+					val turned = a.getGlobalRotation().angleToR(b.getGlobalRotation()) * FastMath.RAD_TO_DEG
+					assert(turned < 5f) { "$name: ${a.boneType} turned by $turned deg" }
+				}
+				for (role in roles) {
+					val moved = (official.hpm.getComputedTracker(role).position - mod.hpm.getComputedTracker(role).position).len()
+					assert(moved < 0.08f) { "$name: $role moved by $moved m" }
+				}
 			}
 		}
 	}
@@ -110,12 +129,18 @@ class ModAgainstOfficialTests {
 	@Test
 	fun aDoubleTapPointsTheLegsStraightAhead() {
 		for (name in listOf("on a chair", "slouched on a chair", "legs out on the floor", "on the back")) {
-			val body = Body(true).apply { tapIn(poses.getValue(name), 0.5f) }
-			for (thigh in listOf(body.hpm.skeleton.leftUpperLegBone, body.hpm.skeleton.rightUpperLegBone)) {
-				val along = thigh.getTailPosition() - thigh.getPosition()
-				val heading = atan2(-along.x, -along.z)
-				assert(kotlin.math.abs(heading - 0.5f) < 0.03f) { "$name: ${thigh.boneType} points at $heading rad, the head at 0.5" }
+			for ((heading, turns) in headings) {
+				val body = Body(true).apply { tapIn(poses.getValue(name), turns) }
+				for (thigh in listOf(body.hpm.skeleton.leftUpperLegBone, body.hpm.skeleton.rightUpperLegBone)) {
+					val along = thigh.getTailPosition() - thigh.getPosition()
+					val yaw = atan2(-along.x, -along.z)
+					assert(abs(yaw - HEAD_YAW) < 0.03f) { "$name, $heading: ${thigh.boneType} points at $yaw rad, the head at $HEAD_YAW" }
+				}
 			}
 		}
+	}
+
+	companion object {
+		private const val HEAD_YAW = 0.5f
 	}
 }
