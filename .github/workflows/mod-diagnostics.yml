@@ -25,7 +25,7 @@ jobs:
         run: ./gradlew :server:core:test --console=plain
       - name: Resultats
         if: always()
-        run: grep -h -A1 "<failure\|<testsuite \|<testcase" server/core/build/test-results/test/*.xml | cut -c1-300 | grep -v "^--" | head -80
+        run: grep -h -A1 "<failure\|<testsuite \|<testcase" server/core/build/test-results/test/*.xml | cut -c1-300 | grep -v "^--\|Full and Mounting" | head -80
       - name: Spotless
         if: always()
         shell: bash
@@ -56,3 +56,59 @@ jobs:
           cd ..
           grep -E 'error|warning|\.tsx?' lint.log | head -50 | while IFS= read -r line; do echo "::error::${line}"; done
           exit $code
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.node-version'
+      - name: Faux Steam
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force "C:\Faux Steam\config" | Out-Null
+          New-Item -Force "HKCU:\Software\Valve\Steam" | Out-Null
+          Set-ItemProperty "HKCU:\Software\Valve\Steam" SteamPath "c:/Faux Steam"
+          Copy-Item essai\faux.vrsettings "C:\Faux Steam\config\steamvr.vrsettings"
+          New-Item -ItemType Junction -Path "$env:USERPROFILE\SlimeVR-Server" -Target $env:GITHUB_WORKSPACE | Out-Null
+          Copy-Item gui\public\videos\autobone.webm gui\public\videos\bob-danse.webm
+      - name: Le .bat du Bureau
+        shell: cmd
+        run: |
+          essai\Creer.bat < nul > bat.log 2>&1 || (powershell -Command "Get-Content bat.log -Tail 60" & exit 1)
+      - name: Fin du .bat
+        shell: powershell
+        run: |
+          Get-Content bat.log -Tail 14 | ForEach-Object { "ESSAI bat: $_" }
+      - name: Installer
+        shell: powershell
+        run: |
+          $setup = "$env:USERPROFILE\Desktop\BOBvr 0.9 - Installeur\BOBvr-0.9-Installeur.exe"
+          "ESSAI taille " + (Get-Item $setup).Length
+          Start-Process $setup /S -Wait
+          Get-Content "C:\Faux Steam\config\steamvr.vrsettings" | ForEach-Object { "ESSAI vr1: $_" }
+          Get-ChildItem "C:\Faux Steam\config" | ForEach-Object { "ESSAI fichier: $($_.Name) $($_.Length)" }
+          Get-Content "C:\Faux Steam\config\appconfig.json" | ForEach-Object { "ESSAI app: $_" }
+          $h = (Get-FileHash "C:\Faux Steam\config\steamvr.vrsettings").Hash
+          Start-Process $setup /S -Wait
+          "ESSAI deuxieme installation, fichier identique : " + ($h -eq (Get-FileHash "C:\Faux Steam\config\steamvr.vrsettings").Hash)
+      - name: Lancer
+        shell: powershell
+        run: |
+          $dir = "$env:LOCALAPPDATA\Programs\BOBvr 0.9"
+          Get-ChildItem $dir | ForEach-Object { "ESSAI installe: $($_.Name)" }
+          $p = Start-Process "$dir\BOBvr 0.9.exe" -PassThru
+          Start-Sleep 40
+          "ESSAI encore ouvert : " + (-not $p.HasExited)
+          Get-ChildItem "$env:APPDATA\dev.slimevr.SlimeVR\logs" -Filter "slimevr-server*" | ForEach-Object { Get-Content $_.FullName | Select-Object -First 25 | ForEach-Object { "ESSAI log: $_" } }
+          Get-Process java, "BOBvr*" -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 3
+          Select-String -Path "$env:APPDATA\dev.slimevr.SlimeVR\vrconfig.yml" -Pattern "kneeLevel|correctionStrength" | ForEach-Object { "ESSAI config: $($_.Line)" }
