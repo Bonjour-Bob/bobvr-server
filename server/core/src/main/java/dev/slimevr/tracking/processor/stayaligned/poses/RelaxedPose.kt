@@ -6,7 +6,6 @@ import dev.slimevr.tracking.processor.skeleton.HumanSkeleton
 import dev.slimevr.tracking.processor.stayaligned.StayAlignedDefaults
 import dev.slimevr.tracking.processor.stayaligned.adjust.TrackerYaw.trackerYaw
 import dev.slimevr.tracking.trackers.Tracker
-import kotlin.math.max
 
 class RelaxedPose(
 	val upperLeg: Angle,
@@ -34,7 +33,7 @@ class RelaxedPose(
 					RelaxedPose(
 						Angle.ofDeg(poseConfig.upperLegAngleInDeg),
 						Angle.ofDeg(poseConfig.lowerLegAngleInDeg),
-						naturalFoot(poseConfig.footAngleInDeg, modCorrections),
+						Angle.ofDeg(poseConfig.footAngleInDeg),
 					)
 				} else {
 					null
@@ -47,7 +46,7 @@ class RelaxedPose(
 					RelaxedPose(
 						Angle.ofDeg(poseConfig.upperLegAngleInDeg),
 						Angle.ofDeg(poseConfig.lowerLegAngleInDeg),
-						naturalFoot(poseConfig.footAngleInDeg, modCorrections),
+						Angle.ofDeg(poseConfig.footAngleInDeg),
 					)
 				} else {
 					null
@@ -80,13 +79,6 @@ class RelaxedPose(
 			else ->
 				null
 		}
-
-		/**
-		 * SlimeVR Mod: the pose is recorded right after a full reset, so the feet
-		 * are always about straight in it. Pulled there, feet really turned out
-		 * end up turned in and going through each other.
-		 */
-		private fun naturalFoot(recordedDeg: Float, modCorrections: Boolean): Angle = Angle.ofDeg(if (modCorrections) max(recordedDeg, 10f) else recordedDeg)
 
 		/**
 		 * Gets the relaxed angles from the trackers.

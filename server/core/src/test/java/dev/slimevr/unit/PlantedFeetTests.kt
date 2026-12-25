@@ -165,4 +165,40 @@ class PlantedFeetTests {
 		assert(normal in 0.13f..0.17f) { "20 %: held for $normal m" }
 		assert(high in 0.27f..0.33f) { "100 %: held for $high m" }
 	}
+
+	/** Legs closed in 0.3 s, over 9.8 m/s2: it was taken for gravity, so for a still foot */
+	@Test
+	fun aFastFootIsNotHeldBack() {
+		val trackers = TestTrackerSet()
+		val feet = listOf(trackers.mkTrack(7, TrackerPosition.LEFT_FOOT), trackers.mkTrack(8, TrackerPosition.RIGHT_FOOT))
+		val hpm = HumanPoseManager(trackers.allL + feet)
+		val legLength = hpm.skeleton.leftUpperLegBone.length + hpm.skeleton.leftLowerLegBone.length
+		trackers.head.position = Vector3(0f, 1.6f, 0f)
+		hpm.resetTrackersFull("Unit Test")
+
+		fun lean(time: Float): Float {
+			val done = ((time - 1f) / 0.3f).coerceIn(0f, 1f)
+			return 16f * FastMath.DEG_TO_RAD * (1f - done * done * (3f - 2f * done))
+		}
+		var heldBack = 0f
+		val start = System.nanoTime()
+		var time = 0f
+		while (time < 2f) {
+			time = (System.nanoTime() - start) / 1e9f
+			val lean = lean(time)
+			trackers.head.position = Vector3(0f, 1.6f - legLength * (1f - cos(lean)), 0f)
+			// The default mounting is on the back of the leg: roll inverted
+			for (tracker in listOf(trackers.leftThigh, trackers.leftCalf)) tracker.setRotation(Quaternion.rotationAroundZAxis(lean))
+			for (tracker in listOf(trackers.rightThigh, trackers.rightCalf)) tracker.setRotation(Quaternion.rotationAroundZAxis(-lean))
+			val step = 0.01f
+			val accel = legLength * (sin(lean(time + step)) - 2f * sin(lean) + sin(lean(time - step))) / (step * step)
+			feet[0].setAcceleration(Vector3(-accel, 0f, 0f))
+			feet[1].setAcceleration(Vector3(accel, 0f, 0f))
+			hpm.update()
+			val real = hpm.skeleton.leftFootTrackerBone.getTailPosition().x
+			if (time > 1f) heldBack = maxOf(heldBack, abs(hpm.getComputedTracker(TrackerRole.LEFT_FOOT).position.x - real))
+			Thread.sleep(8)
+		}
+		assert(heldBack < 0.05f) { "The foot was held $heldBack m behind" }
+	}
 }

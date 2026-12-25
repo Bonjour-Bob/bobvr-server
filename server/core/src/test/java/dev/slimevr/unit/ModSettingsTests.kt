@@ -18,9 +18,9 @@ class ModSettingsTests {
 		assert(all == all.sorted()) { "The charge must only go up with the voltage: $all" }
 	}
 
-	/** OG mode uses the recorded poses as they are, like the official server */
+	/** The recorded poses are used as they are, only the mod knows the lying one */
 	@Test
-	fun ogModeKeepsTheRecordedPoses() {
+	fun recordedPosesAreKept() {
 		val config = StayAlignedConfig()
 		for ((pose, foot) in listOf(config.standingRelaxedPose to 2f, config.flatRelaxedPose to 3f, config.lyingRelaxedPose to 4f)) {
 			pose.enabled = true
@@ -30,7 +30,7 @@ class ModSettingsTests {
 		for ((pose, mod, expected) in listOf(
 			Triple(PlayerPose.STANDING, false, 2f),
 			Triple(PlayerPose.LYING_ON_BACK, false, 3f),
-			Triple(PlayerPose.STANDING, true, 10f),
+			Triple(PlayerPose.STANDING, true, 2f),
 			Triple(PlayerPose.LYING_ON_BACK, true, 4f),
 		)) {
 			assert(abs(foot(pose, mod) - expected) < 0.01f) { "$pose, mod $mod: ${foot(pose, mod)}" }

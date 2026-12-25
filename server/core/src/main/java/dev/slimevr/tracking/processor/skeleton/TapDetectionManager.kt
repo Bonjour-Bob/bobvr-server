@@ -37,7 +37,7 @@ class TapDetectionManager(
 	fun registerResetsDetectors() {
 		val yawTracker = yawResetTracker
 		yawResetDetector = if (yawTracker != null && config.yawResetEnabled) {
-			TapDetection(skeleton, yawTracker, config.numberTrackersOverThreshold, config.yawResetTaps, waitUntilCalm = true) {
+			TapDetection(skeleton, yawTracker, config.numberTrackersOverThreshold, config.yawResetTaps) {
 				server.scheduleResetTrackersYaw(RESET_SOURCE_NAME, (config.yawResetDelay * 1000).toLong())
 			}
 		} else {
