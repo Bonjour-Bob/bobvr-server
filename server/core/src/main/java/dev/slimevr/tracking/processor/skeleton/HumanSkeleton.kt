@@ -1769,8 +1769,8 @@ class HumanSkeleton(
 
 			SkeletonConfigToggles.CORRECT_CONSTRAINTS -> {
 				correctConstraints = newValue
-				// SlimeVR Mod: smooth catch-up after Wi-Fi hiccups, off in "Origine"
-				QuaternionMovingAverage.fluidGaps = newValue
+				// SlimeVR Mod: the mod's filtering, off in "Origine"
+				QuaternionMovingAverage.modFiltering = newValue
 			}
 		}
 	}

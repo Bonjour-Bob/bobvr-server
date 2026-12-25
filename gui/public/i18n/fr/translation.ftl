@@ -568,9 +568,9 @@ settings-general-tracker_mechanics-filtering-type = Type de filtrage
 settings-general-tracker_mechanics-filtering-type-none = Pas de filtrage
 settings-general-tracker_mechanics-filtering-type-none-description = Utilisez les rotations telles quelles.
 settings-general-tracker_mechanics-filtering-type-smoothing = Fluidification
-settings-general-tracker_mechanics-filtering-type-smoothing-description = Fluidifie les mouvements mais ajoute un peu de latence.
+settings-general-tracker_mechanics-filtering-type-smoothing-description = Fluidifie les mouvements en compensant presque tout son retard. Plus bas = plus rapide (10 % danse, 50 % normal).
 settings-general-tracker_mechanics-filtering-type-prediction = Prédiction
-settings-general-tracker_mechanics-filtering-type-prediction-description = Réduit la latence et rend les mouvements plus vifs, mais moins fluides.
+settings-general-tracker_mechanics-filtering-type-prediction-description = Anticipe les mouvements (ancien réglage de BOBvr, 20 %).
 settings-general-tracker_mechanics-filtering-amount = Intensité du filtrage
 settings-general-tracker_mechanics-yaw-reset-smooth-time = Temps de fluidification de la réinitialisation horizontale (0s désactive la fluidification)
 settings-general-tracker_mechanics-drift_compensation = Compensation de la dérive
