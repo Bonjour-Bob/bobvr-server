@@ -22,7 +22,7 @@ export const MOD_CHANGELOG: ModChangelogEntry[] = [
       '« Force de la correction » (glissade) agit maintenant aussi avec des capteurs de pieds : plus bas, le pied se libère plus vite ; plus haut, il est tenu plus longtemps. Entre 20 et 30 %, rien ne change.',
       'Batterie : le pourcentage suit la vraie courbe d’une batterie (avant, 40 % était affiché alors qu’elle était presque vide).',
       'Mode OG : vraiment comme SlimeVR de base (pose allongée de Garder Aligné, bras depuis le casque, proportions automatiques).',
-      'La date et l’heure de fabrication sont affichées à côté du numéro de version, pour reconnaître chaque installeur.',
+      'La date et l’heure de fabrication s’affichent en laissant la souris sur le numéro de version, pour reconnaître chaque installeur.',
       'Debout : un pied posé ne reste plus collé au sol quand tu te tournes ou te déplaces doucement (il attendait 30 cm d’écart, maintenant 15), donc tes pieds ne finissent plus collés ou croisés.',
       'Vue 3D : les mains sont un simple trait au bout du bras, sans les doigts.',
       'Son de démarrage : tu peux régler le volume (tu l’entends en le changeant).',
