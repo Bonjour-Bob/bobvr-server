@@ -162,7 +162,7 @@ class QuaternionMovingAverage(
 			glideElapsed = 0f
 			glideActive = true
 			speed = Vector3.NULL
-		} else if (newQ != oldQ) {
+		} else {
 			// Never under 5 ms: packets waiting during a hiccup all come at once
 			packetSeconds = (packetSeconds + (gap - packetSeconds) * 0.02f).coerceAtLeast(0.005f)
 			val turn = (oldQ.inv() * newQ).toRotationVector()
