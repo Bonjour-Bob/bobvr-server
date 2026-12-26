@@ -509,6 +509,20 @@ def plugins():
     check(len(plugin_api()["trackers"]) >= len(PARTS), "API des plugins : donne les capteurs")
 
 
+def restarts():
+    """Fenêtre recréée par Android en plein démarrage, cinq fois de suite."""
+    good = 0
+    for i in range(5):
+        stop()
+        shell(f"am start -n {APP}/dev.slimevr.android.MainActivity; cmd uimode night {'yes' if i % 2 == 0 else 'no'}")
+        time.sleep(12)
+        log = server_log()
+        good += shell(f"pidof {APP}", check=False).strip() != "" and log.count("starting it...") == 1 and "Web Socket VR Bridge started" in log
+    check(good == 5, f"fenêtre recréée pendant le démarrage : {good} démarrages propres sur 5")
+    for t in trackers.values():
+        t.hello()
+
+
 def android_life():
     """Fenêtre redimensionnée, app fermée puis rouverte, longtemps derrière VRChat."""
     page("window.__same = true; 1")
@@ -546,7 +560,7 @@ def main():
     install()
     threading.Thread(target=play, daemon=True).start()
     for step in (first_launch, second_launch, osc_settings, body, calibrations, modes, pause,
-                 plugins, lost_tracker, all_pages, proportions, android_life):
+                 plugins, lost_tracker, all_pages, proportions, restarts, android_life):
         print(f"\n== {step.__name__}", flush=True)
         try:
             step()

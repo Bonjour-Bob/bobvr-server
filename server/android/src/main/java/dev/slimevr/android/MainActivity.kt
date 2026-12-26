@@ -35,7 +35,7 @@ class MainActivity : AppCompatActivity() {
 
 		initLock.withLock {
 			// Start the server if it isn't already running
-			if (!vrServerInitialized) {
+			if (!vrServerStarted) {
 				LogManager.info("[MainActivity] VRServer isn't running yet, starting it...")
 				startVRServer(this)
 			} else {

@@ -18,10 +18,15 @@ import kotlin.system.exitProcess
 
 lateinit var vrServer: VRServer
 	private set
-val vrServerInitialized: Boolean
-	get() = ::vrServer.isInitialized
+
+// BOBvr: true as soon as the start is asked. vrServer itself is only set a moment
+// later, and Android can recreate the window meanwhile: a second server then
+// fought over the same ports and closed the app
+var vrServerStarted = false
+	private set
 
 fun startVRServer(activity: AppCompatActivity) {
+	vrServerStarted = true
 	thread(start = true, name = "Main VRServer Thread") {
 		try {
 			LogManager.initialize(activity.filesDir)
