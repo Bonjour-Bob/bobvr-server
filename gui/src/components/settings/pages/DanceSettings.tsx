@@ -442,6 +442,9 @@ export function useModProfiles() {
       );
       setActive(profile);
     }
+    // Rien d'autre avant la réponse : sinon le profil qu'on vient d'éteindre
+    // serait gardé comme les réglages de l'utilisateur
+    settingsRef.current = null;
     sendRPCPacket(RpcMessage.SettingsRequest, new SettingsRequestT());
   };
 

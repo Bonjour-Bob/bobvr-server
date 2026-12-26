@@ -40,9 +40,7 @@ jobs:
           ./gradlew :server:android:assembleRelease --console=plain 2>&1 | tee sortie/gradle.log
           cp server/android/build/outputs/apk/release/*-unsigned.apk sortie/BOBvr-Quest-non-signe.apk
       - name: Tests du serveur
-        run: |
-          ./gradlew :server:core:test --console=plain
-          ./gradlew :server:desktop:shadowJar --console=plain && cp server/desktop/build/libs/slimevr.jar sortie/ # provisoire
+        run: ./gradlew :server:core:test --console=plain
       - name: Signature d'essai
         run: |
           TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
