@@ -72,7 +72,7 @@ class ForegroundService : Service() {
 
 	private fun createNotificationChannel() {
 		val serviceChannel = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManager.IMPORTANCE_LOW)
-			.setName("SlimeVR Foreground Service Channel")
+			.setName("BOBvr")
 			.build()
 		NotificationManagerCompat
 			.from(this)
@@ -80,8 +80,8 @@ class ForegroundService : Service() {
 	}
 
 	private fun createNotification(): Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-		.setContentTitle("SlimeVR Server Running")
-		.setContentText("This notification helps keep the server alive")
+		.setContentTitle("BOBvr")
+		.setContentText("BOBvr tourne en arrière-plan")
 		.setSmallIcon(R.drawable.ic_launcher_foreground)
 		.build()
 }

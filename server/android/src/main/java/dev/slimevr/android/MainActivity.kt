@@ -81,6 +81,8 @@ class MainActivity : AppCompatActivity() {
 		// Set required features
 		guiWebView.settings.javaScriptEnabled = true
 		guiWebView.settings.domStorageEnabled = true
+		// BOBvr: calibration and startup sounds play without touching the page first
+		guiWebView.settings.mediaPlaybackRequiresUserGesture = false
 
 		// TODO: Let code know it is in android, should be gone when we start using tauri
 		guiWebView.addJavascriptInterface(AndroidJsObject(), "__ANDROID__")

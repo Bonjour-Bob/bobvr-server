@@ -7,10 +7,11 @@ import { atomWithStorage } from 'jotai/utils';
 import { LangContext } from '@/i18n/config';
 import { Typography } from '@/components/commons/Typography';
 
-// SlimeVR Mod : réglages avancés cachés par défaut (page plus simple)
+// SlimeVR Mod : réglages avancés cachés par défaut (page plus simple), sauf
+// sur Quest, où l'OSC (seul lien avec VRChat) en fait partie
 export const advancedSettingsAtom = atomWithStorage(
   'bobvr-reglages-avances',
-  false
+  !!window.__ANDROID__
 );
 
 type Place = {

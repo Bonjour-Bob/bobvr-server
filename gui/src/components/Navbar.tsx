@@ -102,9 +102,12 @@ export function MainLinks() {
       >
         {l10n.getString('navbar-connect_trackers')}
       </NavButton>
-      <NavButton to="/plugins" icon={<PuzzleIcon />}>
-        {l10n.getString('navbar-plugins')}
-      </NavButton>
+      {/* Les plugins sont lancés par la version PC */}
+      {!window.__ANDROID__ && (
+        <NavButton to="/plugins" icon={<PuzzleIcon />}>
+          {l10n.getString('navbar-plugins')}
+        </NavButton>
+      )}
     </>
   );
 }

@@ -30,9 +30,12 @@ fun startVRServer(activity: AppCompatActivity) {
 		}
 
 		try {
-			val configPath = File(activity.filesDir, "vrconfig.yml").absolutePath
-			val configManager = ConfigManager(configPath)
+			val configFile = File(activity.filesDir, "vrconfig.yml")
+			val firstLaunch = !configFile.exists()
+			val configManager = ConfigManager(configFile.absolutePath)
 			configManager.loadConfig()
+			// BOBvr: without a PC, OSC is the only way to VRChat, so it starts on
+			if (firstLaunch) configManager.vrConfig.vrcOSC.enabled = true
 
 			vrServer = VRServer(
 				configManager = configManager,

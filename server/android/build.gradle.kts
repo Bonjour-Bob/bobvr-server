@@ -155,7 +155,8 @@ android {
 	defaultConfig {
 
 		// Uniquely identifies the package for publishing.
-		applicationId = "dev.slimevr.server.android"
+		// BOBvr: its own id, so it installs next to the official SlimeVR app
+		applicationId = "dev.slimevr.bobvr.android"
 
 		// Defines the minimum API level required to run the app.
 		minSdk = 26
