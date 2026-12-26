@@ -1,0 +1,154 @@
+
+== first_launch
+OK    OSC vers VRChat allumé tout seul au premier lancement
+OK    interface affichée
+OK    8 nouveaux capteurs acceptés dans l'app
+
+== second_launch
+OK    OSC toujours allumé après avoir relancé
+OK    interface en français
+OK    8 capteurs reconnus sans rien redemander
+OK    8 capteurs affichés sur l'accueil
+
+== osc_settings
+OK    menu sans la page Plugins (PC seulement)
+OK    réglages OSC visibles dans le menu
+OK    VRChat reçoit tête, torse, bassin, genoux et pieds (tête, torse, bassin, genou G, genou D, pied G, pied D)
+OK    assez d'images par seconde vers VRChat (626)
+
+== body
+OK    bouton « Réinitialisation complète »
+debout : {'tête': (0.0, 1.5, -0.10000000894069672), 'torse': (0.0, 1.1800000667572021, -0.10000000894069672), 'bassin': (0.0, 0.9425000548362732, -0.10000000894069672), 'genou G': (-0.1300000101327896, 0.5225000381469727, -0.10000000894069672), 'genou D': (0.1300000101327896, 0.5225000381469727, -0.10000000894069672), 'pied G': (-0.1300000101327896, 0.022500066086649895, -0.10000000149011612), 'pied D': (0.1300000101327896, 0.022500066086649895, -0.10000000149011612)}
+OK    debout : les deux pieds au sol
+OK    pied gauche à gauche, pied droit à droite
+OK    bouger cuisse G : tête 0 cm, torse 0 cm, bassin 0 cm, genou G 35 cm, genou D 0 cm, pied G 35 cm, pied D 0 cm
+OK    bouger cuisse D : tête 0 cm, torse 0 cm, bassin 0 cm, genou G 4 cm, genou D 35 cm, pied G 5 cm, pied D 35 cm
+OK    bouger tibia G : tête 0 cm, torse 0 cm, bassin 0 cm, genou G 0 cm, genou D 0 cm, pied G 42 cm, pied D 1 cm
+OK    bouger tibia D : tête 0 cm, torse 0 cm, bassin 0 cm, genou G 0 cm, genou D 0 cm, pied G 1 cm, pied D 42 cm
+OK    revenir debout remet tout en place (écart 0.6 cm)
+OK    pencher le torse puis revenir (écart 5.0 cm)
+
+== calibrations
+OK    bouton « Corps »
+OK    bouton « Pieds »
+OK    bouton « Réinitialisation complète »
+OK    bouton « Réinitialisation horizontale »
+OK    double tape sur le torse
+
+== modes
+OK    mode danse allumé
+OK    mode danse : VRChat reçoit toujours le corps
+OK    mode danse éteint : réglages d'avant remis
+OK    mode OG allumé
+OK    mode OG : VRChat reçoit toujours le corps
+OK    mode OG éteint : réglages d'avant remis
+OK    mêmes réglages après les modes
+
+== pause
+OK    pause
+OK    en pause, le corps ne bouge plus
+OK    reprise
+OK    après la pause, le corps bouge de nouveau
+
+== plugins
+OK    API des plugins : donne les capteurs
+
+== lost_tracker
+OK    capteur coupé : signalé
+OK    capteur coupé : VRChat reçoit toujours le corps
+OK    capteur revenu
+
+== all_pages
+OK    33 pages ouvertes sans erreur
+
+== proportions
+OK    proportions automatiques : enregistrement, calcul et résultat gardé
+2026-12-26 15:59:51 [INFO] [AutoBone] Target height: 1.6, Estimated height: 1.6
+2026-12-26 16:00:03 [INFO] [AutoBone] Epoch: 25, Mean error: 0.022714827 (SD 0.0040670987), Adjust rate: 0.4
+2026-12-26 16:00:03 [INFO] [AutoBone] Target height: 1.6, Estimated height: 1.6
+2026-12-26 16:00:15 [INFO] [AutoBone] Epoch: 50, Mean error: 0.022712264 (SD 0.003969587), Adjust rate: 0.2
+2026-12-26 16:00:15 [INFO] [AutoBone] Target height: 1.6, Estimated height: 1.6
+2026-12-26 16:00:15 [INFO] [AutoBone] Target height: 1.6, Final height: 1.6
+2026-12-26 16:00:15 [INFO] [AutoBone] Done processing!
+2026-12-26 16:00:15 [INFO] [AutoBone] Ratios: [{Neck-Torso: 0.1786}, {Chest-Torso: 0.5714}, {Torso-Waist: 0.3742}, {Leg-Torso: 1.0952}, {Leg-Body: 0.9293}, {Knee-Leg: 0.5435}]
+2026-12-26 16:00:15 [INFO] [AutoBone] Length values: headShift: 10.13, neckLength: 12.57, upperChestLength: 20.1, chestLength: 20.1, waistLength: 25.13, hipLength: 5.03, hipsWidth: 26.33, upperLegLength: 35.18, lowerLegLength: 41.88
+2026-12-26 16:00:15 [INFO] [AutoBone] Average length values: headShift: 10.13 (SD 0), neckLength: 12.57 (SD 0), upperChestLength: 20.1 (SD 0), chestLength: 20.1 (SD 0), waistLength: 25.13 (SD 0), hipLength: 5.03 (SD 0), hipsWidth: 26.33 (SD 0), upperLegLength: 35.18 (SD 0), lowerLegLength: 41.88 (SD 0)
+2026-12-26 16:00:15 [INFO] [AutoBone] Average height error: 0 (SD 0)
+2026-12-26 16:00:16 [INFO] [AutoBone] Configured skeleton bone lengths
+
+== restarts
+nc: nc: xwrite: Connection refused
+nc: nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+xwrite: Connection refused
+nc: xwrite: Connection refused
+xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwritenc: : Connection refusedxwrite
+: Connection refused
+nc: xwritenc: : Connection refused
+nc: nc: xwrite: Connection refused
+xwrite: Connection refused
+xwrite: Connection refused
+nc: nc: xwrite: Connection refused
+xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refusednc: 
+xwrite: Connection refused
+xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: nc: nc: xwrite: Connection refused
+xwrite: Connection refused
+xwritenc: xwrite: Connection refused
+: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+nc: xwrite: Connection refused
+OK    fenêtre recréée pendant le démarrage : 5 démarrages propres sur 5
+
+== android_life
+OK    redimensionner la fenêtre ne recharge pas l'interface
+OK    app fermée : VRChat reçoit toujours le corps
+OK    app rouverte : le même serveur continue
+OK    app rouverte : interface revenue
+OK    5 min 30 derrière une autre app : 730 images par seconde
+OK    mémoire stable (104 puis 114 Mo)
+OK    aucune erreur dans le journal du serveur
+
+0 échec(s)

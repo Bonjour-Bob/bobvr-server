@@ -1,0 +1,125 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Configure project :server:android
+i: Configured for SlimeVR Android version "v0.9.4-28-ged917948" (11).
+w: Android KeyStore file is not valid or not found, skipping signing.
+
+The Kotlin Gradle plugin was loaded multiple times in different subprojects, which is not supported and may break the build. 
+This might happen in subprojects that apply the Kotlin plugins with the Gradle 'plugins { ... }' DSL if they specify explicit versions, even if the versions are equal.
+Please add the Kotlin plugin to the common parent project or the root project, then remove the versions in the subprojects.
+If the parent project does not need the plugin, add 'apply false' to the plugin line.
+See: https://docs.gradle.org/current/userguide/plugins.html#sec:subprojects_plugins_dsl
+The Kotlin plugin was loaded in the following projects: ':server:android', ':server:core', ':server:desktop'
+
+> Task :solarxr-protocol:compileJava
+/home/runner/work/bobvr-server/bobvr-server/solarxr-protocol/protocol/java/src/solarxr_protocol/rpc/AutoBoneProcessType.java:16: warning: [dep-ann] deprecated item is not annotated with @Deprecated
+  public static final int APPLY = 4;
+                          ^
+1 warning
+
+> Task :server:core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :server:core:processResources NO-SOURCE
+> Task :solarxr-protocol:processResources
+> Task :solarxr-protocol:classes
+> Task :solarxr-protocol:jar
+> Task :server:android:copyGuiAssets
+> Task :server:android:preBuild
+> Task :server:android:writeTempKeyStore SKIPPED
+> Task :server:android:preSign UP-TO-DATE
+> Task :server:android:preReleaseBuild
+> Task :server:android:mergeReleaseJniLibFolders
+> Task :server:android:checkReleaseAarMetadata
+> Task :server:android:checkReleaseDuplicateClasses
+> Task :server:android:collectReleaseDependencies
+> Task :server:android:buildKotlinToolingMetadata
+> Task :server:android:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :server:android:generateReleaseBuildConfigClasses SKIPPED
+> Task :server:android:processReleaseNavigationResources
+> Task :server:android:generateReleaseResValues
+> Task :server:android:compileReleaseNavigationResources
+> Task :server:android:mapReleaseSourceSetPaths
+> Task :server:android:generateReleaseResources
+> Task :server:android:packageReleaseResources
+> Task :server:android:createReleaseCompatibleScreenManifests
+> Task :server:android:extractDeepLinksRelease
+> Task :server:android:mergeReleaseResources
+> Task :server:android:parseReleaseLocalResources
+> Task :server:android:processReleaseMainManifest
+> Task :server:android:processReleaseManifest
+> Task :server:android:javaPreCompileRelease
+> Task :server:android:mergeReleaseArtProfile
+> Task :server:android:extractProguardFiles
+> Task :server:android:mergeReleaseStartupProfile
+> Task :server:android:mergeReleaseShaders
+> Task :server:android:compileReleaseShaders NO-SOURCE
+> Task :server:android:generateReleaseAssets UP-TO-DATE
+> Task :server:android:mergeReleaseAssets
+> Task :server:android:extractReleaseVersionControlInfo
+> Task :server:android:sdkReleaseDependencyData
+> Task :server:android:writeReleaseAppMetadata
+> Task :server:android:writeReleaseSigningConfigVersions
+> Task :server:android:processReleaseManifestForPackage
+> Task :server:android:compressReleaseAssets
+> Task :server:android:processReleaseResources
+> Task :server:core:compileKotlin
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/autobone/AutoBone.kt:81:8 Condition is always 'true'.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/firmware/SerialRebootHandler.kt:34:40 The corresponding parameter in the supertype 'SerialListener' is named 'server'. This may cause problems when calling this function with named arguments.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/poseframeformat/trackerdata/TrackerFrameData.kt:18:2 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/poseframeformat/trackerdata/TrackerFrameData.kt:20:2 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/poseframeformat/trackerdata/TrackerFrameData.kt:22:2 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/tracking/processor/skeleton/HumanSkeleton.kt:2181:2 '@JvmOverloads' annotation has no effect for methods without default arguments.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/tracking/trackers/hid/HIDCommon.kt:335:34 Unnecessary non-null assertion (!!) on a non-null receiver of type 'BoardType'.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/tracking/trackers/hid/HIDCommon.kt:341:30 Unnecessary non-null assertion (!!) on a non-null receiver of type 'MCUType'.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/tracking/trackers/hid/HIDCommon.kt:374:29 Unnecessary non-null assertion (!!) on a non-null receiver of type 'TrackerStatus'.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/tracking/trackers/udp/UDPDevice.kt:70:30 The corresponding parameter in the supertype 'Device' is named 'status'. This may cause problems when calling this function with named arguments.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/io/eiren/math/FloatMath.kt:99:14 'fun clampRad(angle: Float): Float' is deprecated. use {@link #normalizeRad(float)}.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/io/eiren/math/FloatMath.kt:104:14 'fun clampDegrees(angle: Float): Float' is deprecated. use {@link #normalizeDegrees(float)}.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/io/eiren/util/logging/FileLogHandler.kt:38:26 The corresponding parameter in the supertype 'Comparable' is named 'other'. This may cause problems when calling this function with named arguments.
+
+> Task :server:core:compileJava
+Note: /home/runner/work/bobvr-server/bobvr-server/server/core/src/main/java/dev/slimevr/config/CurrentVRConfigConverter.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :server:core:classes
+> Task :server:core:jar
+> Task :server:android:mergeReleaseNativeLibs NO-SOURCE
+> Task :server:android:stripReleaseDebugSymbols NO-SOURCE
+> Task :server:android:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :server:android:mergeReleaseNativeDebugMetadata NO-SOURCE
+
+> Task :server:android:compileReleaseKotlin
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/android/src/main/java/dev/slimevr/android/Main.kt:65:4 Cannot access 'HotkeyListener' which is a supertype of 'Keybinding'. This may be forbidden soon. Check the module classpath for missing or conflicting dependencies.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/android/src/main/java/dev/slimevr/android/tracking/trackers/hid/AndroidHIDManager.kt:44:14 'fun <T : Parcelable!> getParcelableExtra(p0: String!): T?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/bobvr-server/bobvr-server/server/android/src/main/java/dev/slimevr/android/tracking/trackers/hid/AndroidHIDManager.kt:50:14 'fun <T : Parcelable!> getParcelableExtra(p0: String!): T?' is deprecated. Deprecated in Java.
+
+> Task :server:android:compileReleaseJavaWithJavac
+> Task :server:android:mergeReleaseGeneratedProguardFiles
+> Task :server:android:processReleaseJavaRes
+> Task :server:android:expandReleaseArtProfileWildcards
+> Task :server:android:mergeReleaseJavaResource
+> Task :server:android:generateReleaseLintVitalReportModel
+> Task :server:android:lintVitalAnalyzeRelease
+> Task :server:android:lintVitalReportRelease
+> Task :server:android:lintVitalRelease
+> Task :server:android:minifyReleaseWithR8
+> Task :server:android:convertShrunkResourcesToBinaryRelease
+> Task :server:android:optimizeReleaseResources
+> Task :server:android:compileReleaseArtProfile
+> Task :server:android:packageRelease
+> Task :server:android:createReleaseApkListingFileRedirect
+> Task :server:android:postSign UP-TO-DATE
+> Task :server:android:deleteTempKeyStore SKIPPED
+> Task :server:android:assembleRelease
+w: Detected multiple Kotlin daemon sessions at 
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798300173461.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/bobvr-server/bobvr-server/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.4/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 29s
+53 actionable tasks: 53 executed

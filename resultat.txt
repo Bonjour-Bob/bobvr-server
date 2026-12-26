@@ -1,0 +1,50 @@
+OK    OSC vers VRChat allumé tout seul au premier lancement
+OK    interface affichée
+OK    8 nouveaux capteurs acceptés dans l'app
+OK    OSC toujours allumé après avoir relancé
+OK    interface en français
+OK    8 capteurs reconnus sans rien redemander
+OK    8 capteurs affichés sur l'accueil
+OK    menu sans la page Plugins (PC seulement)
+OK    réglages OSC visibles dans le menu
+OK    VRChat reçoit tête, torse, bassin, genoux et pieds (tête, torse, bassin, genou G, genou D, pied G, pied D)
+OK    assez d'images par seconde vers VRChat (626)
+OK    bouton « Réinitialisation complète »
+OK    debout : les deux pieds au sol
+OK    pied gauche à gauche, pied droit à droite
+OK    bouger cuisse G : tête 0 cm, torse 0 cm, bassin 0 cm, genou G 35 cm, genou D 0 cm, pied G 35 cm, pied D 0 cm
+OK    bouger cuisse D : tête 0 cm, torse 0 cm, bassin 0 cm, genou G 4 cm, genou D 35 cm, pied G 5 cm, pied D 35 cm
+OK    bouger tibia G : tête 0 cm, torse 0 cm, bassin 0 cm, genou G 0 cm, genou D 0 cm, pied G 42 cm, pied D 1 cm
+OK    bouger tibia D : tête 0 cm, torse 0 cm, bassin 0 cm, genou G 0 cm, genou D 0 cm, pied G 1 cm, pied D 42 cm
+OK    revenir debout remet tout en place (écart 0.6 cm)
+OK    pencher le torse puis revenir (écart 5.0 cm)
+OK    bouton « Corps »
+OK    bouton « Pieds »
+OK    bouton « Réinitialisation complète »
+OK    bouton « Réinitialisation horizontale »
+OK    double tape sur le torse
+OK    mode danse allumé
+OK    mode danse : VRChat reçoit toujours le corps
+OK    mode danse éteint : réglages d'avant remis
+OK    mode OG allumé
+OK    mode OG : VRChat reçoit toujours le corps
+OK    mode OG éteint : réglages d'avant remis
+OK    mêmes réglages après les modes
+OK    pause
+OK    en pause, le corps ne bouge plus
+OK    reprise
+OK    après la pause, le corps bouge de nouveau
+OK    API des plugins : donne les capteurs
+OK    capteur coupé : signalé
+OK    capteur coupé : VRChat reçoit toujours le corps
+OK    capteur revenu
+OK    33 pages ouvertes sans erreur
+OK    proportions automatiques : enregistrement, calcul et résultat gardé
+OK    fenêtre recréée pendant le démarrage : 5 démarrages propres sur 5
+OK    redimensionner la fenêtre ne recharge pas l'interface
+OK    app fermée : VRChat reçoit toujours le corps
+OK    app rouverte : le même serveur continue
+OK    app rouverte : interface revenue
+OK    5 min 30 derrière une autre app : 730 images par seconde
+OK    mémoire stable (104 puis 114 Mo)
+OK    aucune erreur dans le journal du serveur
