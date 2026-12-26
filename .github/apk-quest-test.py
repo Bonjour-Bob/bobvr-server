@@ -132,7 +132,7 @@ def crashes():
     log = adb("logcat", "-d").decode(errors="replace").splitlines()
     with open(f"{OUT}/logcat.txt", "w") as f:
         f.writelines(line + "\n" for line in log[-6000:])
-    found = [i for i, line in enumerate(log) if re.search(rf"FATAL EXCEPTION|ANR in {APP}|Fatal signal|System.err: .*(Exception|Error)", line)]
+    found = [i for i, line in enumerate(log) if re.search(rf"FATAL EXCEPTION|ANR in {APP}|Fatal signal|System.err: (?!.*\[(INFO|WARNING|SEVERE)\]).*(Exception|Error)", line)]
     return [line for i in found[:3] for line in log[i : i + 25]]
 
 
