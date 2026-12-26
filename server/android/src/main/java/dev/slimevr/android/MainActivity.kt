@@ -1,8 +1,10 @@
 package dev.slimevr.android
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -76,6 +78,11 @@ class MainActivity : AppCompatActivity() {
 					WebResourceResponse(null, null, null)
 				}
 			}
+		}
+
+		// BOBvr: nothing instead of Android's grey play button while a video loads
+		guiWebView.webChromeClient = object : WebChromeClient() {
+			override fun getDefaultVideoPoster(): Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
 		}
 
 		// Set required features

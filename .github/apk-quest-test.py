@@ -140,10 +140,23 @@ def page(js):
 
 
 def go(path, name):
-    page(f"history.pushState({{}}, '', '{path}'); dispatchEvent(new PopStateEvent('popstate')); 1")
+    """Clique sur un lien de l'interface."""
+    found = page(f"""!!document.querySelector('a[href="{path}"]') && (document.querySelector('a[href="{path}"]').click(), true)""")
+    check(found, f"lien {path} présent")
     time.sleep(5)
     screenshot(name)
-    return page("document.body.innerText") or ""
+
+
+def accept_trackers():
+    """Comme au premier branchement : l'app demande d'accepter chaque nouveau capteur."""
+    log = server_log()
+    waiting = [t for t in trackers if f"Added sensor 0 for udp://{MACS[t.i]}" not in log]
+    if waiting:
+        waiting[0].hello()
+        time.sleep(0.5)
+        page("[...document.querySelectorAll('button')].find((b) => /^(Sure!|Oui!)$/.test(b.innerText.trim()))?.click()")
+        waiting[0].hello()
+    return not waiting
 
 
 failures = []
@@ -161,30 +174,24 @@ wait("interface affichée", lambda: len(page("document.body.innerText") or "") >
 time.sleep(5)
 screenshot("1-premier-lancement")
 
-# Capteurs déjà acceptés et premier démarrage passé
+adb("emu", "redir", "add", "udp:6969:6969")
+adb("emu", "redir", "add", "udp:9001:9001")
+trackers = [Tracker(i) for i in range(len(PARTS))]
+wait("8 nouveaux capteurs acceptés dans l'app", accept_trackers, 120)
+
+# Deuxième lancement : tout doit être gardé
 page("""localStorage.setItem('config.json', JSON.stringify({
   ...JSON.parse(localStorage.getItem('config.json') ?? '{}'), doneOnboarding: true, lang: 'fr' })); 1""")
 time.sleep(3)
 shell(f"am force-stop {APP}")
-config = shell(f"cat {DATA}/vrconfig.yml", check=False)
-if "knownDevices" not in config:
-    config = 'modelVersion: "15"\nvrcOSC:\n  enabled: true\nknownDevices: []\n'
-known = "knownDevices:\n" + "".join(f'- "{m}"\n' for m in MACS)
-with open("vrconfig.yml", "w") as f:
-    f.write(re.sub(r"knownDevices:( \[\])?\n(- .*\n)*", known, config))
-owner = shell(f"stat -c %u {DATA}").strip()
-adb("push", "vrconfig.yml", f"{DATA}/vrconfig.yml")
-shell(f"chown {owner}:{owner} {DATA}/vrconfig.yml; restorecon {DATA}/vrconfig.yml")
+shell(f"rm {DATA}/slimevr-server_*.log")
 start()
-time.sleep(20)
-
-adb("emu", "redir", "add", "udp:6969:6969")
-adb("emu", "redir", "add", "udp:9001:9001")
-trackers = [Tracker(i) for i in range(len(PARTS))]
+wait("OSC toujours allumé au deuxième lancement", lambda: "Sending to port 9000 at address 127.0.0.1" in server_log())
+time.sleep(15)
 for t in trackers:
     t.hello()
 threading.Thread(target=run_trackers, daemon=True).start()
-wait("8 capteurs connectés", lambda: server_log().count("Added sensor 0") >= len(PARTS), 30)
+wait("8 capteurs reconnus sans rien redemander", lambda: server_log().count("Added sensor 0") >= len(PARTS), 30)
 time.sleep(5)
 trackers[0].send(21, bytes([2]))  # réinitialisation complète
 time.sleep(8)
@@ -202,11 +209,11 @@ print(after)
 moved = {k: math.dist(before[k], after[k]) for k in before.keys() & after.keys()}
 check(moved.get("2", 0) > 0.1 and moved.get("3", 1) < 0.1, f"lever la jambe gauche bouge le pied gauche seulement ({moved})")
 
-text = go("/settings/osc/vrchat", "3-reglages-osc")
-check("9000" in (page("[...document.querySelectorAll('input')].map((i) => i.value).join(' ')") or ""), "page OSC VRChat ouverte")
-check("OSC" in text, "OSC visible dans le menu des réglages")
-check(not page("!!document.querySelector('a[href=\"/plugins\"]')"), "pas de bouton Plugins")
-go("/", "4-accueil")
+check(not page("""!!document.querySelector('a[href="/plugins"]')"""), "pas de bouton Plugins")
+go("/settings/trackers", "3-reglages")
+go("/settings/osc/vrchat", "4-reglages-osc")
+check("9000" in page("[...document.querySelectorAll('input')].map((i) => i.value).join(' ')"), "page OSC VRChat ouverte")
+go("/", "5-accueil")
 
 # Une autre app devant (VRChat), l'app en arrière-plan
 shell("am start -a android.settings.SETTINGS")
