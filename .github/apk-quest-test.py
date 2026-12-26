@@ -65,8 +65,6 @@ def install():
     adb("wait-for-device")
     adb("install", sys.argv[1])
     shell("wm size 1280x800; wm density 160")  # comme une fenêtre du Quest
-    adb("emu", "redir", "add", "udp:6969:6969")
-    adb("emu", "redir", "add", "udp:9001:9001")
 
 
 def start():
@@ -109,6 +107,24 @@ def vrchat_receives(seconds):
     shell("rm -f /data/local/tmp/osc.bin")
     shell(f"timeout {seconds} nc -u -l -p 9000 > /data/local/tmp/osc.bin", check=False)
     return adb("exec-out", "cat", "/data/local/tmp/osc.bin")
+
+
+class ToHeadset:
+    """Envoie en UDP depuis l'intérieur du casque. La redirection de port de
+    l'émulateur se bloque dès que l'app cherche des capteurs en diffusion."""
+
+    def __init__(self, port):
+        self.cmd = ["adb", "shell", "-T", f"nc -u 127.0.0.1 {port}"]
+        self.nc = None
+
+    def send(self, data):
+        if self.nc is None or self.nc.poll() is not None:
+            self.nc = subprocess.Popen(self.cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, bufsize=0)
+            time.sleep(0.5)
+        try:
+            self.nc.stdin.write(data)
+        except BrokenPipeError:
+            pass
 
 
 def plugin_api():
@@ -193,32 +209,31 @@ class Tracker:
     def __init__(self, part):
         self.part, self.n, self.on = part, 0, True
         self.rest()
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.sock.connect(("127.0.0.1", 6969))
+        self.link = ToHeadset(6969)
 
     def rest(self):
         self.pitch, self.accel = 0.0, 0.0
 
     def send(self, kind, data):
         self.n += 1
-        try:
-            self.sock.send(struct.pack(">IQ", kind, self.n) + data)
-        except ConnectionRefusedError:
-            pass
+        self.link.send(struct.pack(">IQ", kind, self.n) + data)
 
     def hello(self):
         fw = b"0.7.3"
         mac = bytes.fromhex(MACS[self.part].replace(":", ""))
         self.n = -1  # la poignée de main porte le numéro 0, comme le vrai firmware
         self.send(3, struct.pack(">IIIIIII", 4, 13, 1, 0, 0, 0, 22) + bytes([len(fw)]) + fw + mac)
+        time.sleep(0.1)
         self.send(15, struct.pack(">BBBHBBB", 0, 1, 13, 0, 1, PARTS[self.part], 0))
+        time.sleep(0.1)
 
     def tick(self):
-        if not self.on:
-            return
         a = math.radians(self.pitch) / 2
-        self.send(17, struct.pack(">BBffffB", 0, 1, math.sin(a), 0, 0, math.cos(a), 0))
-        self.send(4, struct.pack(">fffB", 0, 0, self.accel, 0))
+        # Un seul envoi pour les deux (paquet groupé), comme le vrai firmware
+        self.send(100, b"".join(struct.pack(">HI", 4 + len(data), kind) + data for kind, data in (
+            (17, struct.pack(">BBffffB", 0, 1, math.sin(a), 0, 0, math.cos(a), 0)),
+            (4, struct.pack(">fffB", 0, 0, self.accel, 0)),
+        )))
 
 
 def osc(address, *floats):
@@ -230,15 +245,18 @@ def osc(address, *floats):
 
 trackers = {}
 head = {"y": 1.6}
+playing = threading.Event()
 
 
 def play():
     """Les capteurs et la tête donnée par VRChat, 50 fois par seconde."""
-    vrchat = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    vrchat = ToHeadset(9001)
     while True:
-        for t in list(trackers.values()):
-            t.tick()
-        vrchat.sendto(osc("/tracking/vrsystem/head/pose", 0, head["y"], 0, 0, 0, 0), ("127.0.0.1", 9001))
+        playing.wait()
+        for t in trackers.values():
+            if t.on:
+                t.tick()
+        vrchat.send(osc("/tracking/vrsystem/head/pose", 0, head["y"], 0, 0, 0, 0))
         time.sleep(0.02)
 
 
@@ -310,6 +328,7 @@ def second_launch():
     errors()
     for t in trackers.values():
         t.hello()
+    playing.set()
     wait("8 capteurs reconnus sans rien redemander", lambda: server_log().count("Added sensor 0") >= len(PARTS), 30)
     wait("8 capteurs affichés sur l'accueil", lambda: re.search("[89] capteurs assignés", home()), 30)
 
@@ -532,8 +551,10 @@ def main():
     log = server_log()
     with open(f"{OUT}/serveur.log", "w") as f:
         f.write(log)
-    # Messages rouges connus et sans effet : bibliothèques sans journal
-    severe = [line for line in log.splitlines() if "[SEVERE]" in line and not re.search("SLF4J|log4j", line)]
+    # Messages rouges connus et sans effet : bibliothèques sans journal, et film
+    # brut des proportions pas gardé sur Android (pareil dans SlimeVR)
+    known = "SLF4J|log4j|Failed to create the recording directory"
+    severe = [line for line in log.splitlines() if "[SEVERE]" in line and not re.search(known, line)]
     check(not severe, "aucune erreur dans le journal du serveur" + "".join(f"\n        {line}" for line in severe[:8]))
     print(f"\n{len(failures)} échec(s)")
     return 1 if failures else 0
