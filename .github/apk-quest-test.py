@@ -209,7 +209,7 @@ class Tracker:
     def hello(self):
         fw = b"0.7.3"
         mac = bytes.fromhex(MACS[self.part].replace(":", ""))
-        self.n = 0
+        self.n = -1  # la poignée de main porte le numéro 0, comme le vrai firmware
         self.send(3, struct.pack(">IIIIIII", 4, 13, 1, 0, 0, 0, 22) + bytes([len(fw)]) + fw + mac)
         self.send(15, struct.pack(">BBBHBBB", 0, 1, 13, 0, 1, PARTS[self.part], 0))
 
