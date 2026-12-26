@@ -127,6 +127,15 @@ class ToHeadset:
             pass
 
 
+def crashes():
+    """Plantages et blocages de l'app notés par Android (garde aussi son journal)."""
+    log = adb("logcat", "-d").decode(errors="replace").splitlines()
+    with open(f"{OUT}/logcat.txt", "w") as f:
+        f.writelines(line + "\n" for line in log[-6000:])
+    found = [i for i, line in enumerate(log) if re.search(rf"FATAL EXCEPTION|ANR in {APP}|Fatal signal|System.err: .*(Exception|Error)", line)]
+    return [line for i in found[:3] for line in log[i : i + 25]]
+
+
 def plugin_api():
     adb("forward", "tcp:21120", "tcp:21120")
     ws = websocket.create_connection("ws://127.0.0.1:21120", suppress_origin=True, timeout=10)
@@ -530,11 +539,6 @@ def android_life():
     last = memory()
     check("pied G" in got and rate > 50, f"5 min 30 derrière une autre app : {rate:.0f} images par seconde")
     check(last < first + 40, f"mémoire stable ({first} puis {last} Mo)")
-    log = adb("logcat", "-d").decode(errors="replace")
-    with open(f"{OUT}/logcat.txt", "w") as f:
-        f.writelines(line + "\n" for line in log.splitlines()[-4000:])
-    crashes = [line for line in log.splitlines() if re.search(rf"FATAL EXCEPTION|ANR in {APP}", line)]
-    check(not crashes, f"aucun plantage Android {crashes[:3]}")
 
 
 def main():
@@ -548,6 +552,9 @@ def main():
             step()
         except Exception as e:
             check(False, f"{step.__name__} interrompu : {e!r}")
+        if found := crashes():
+            check(False, f"plantage Android pendant {step.__name__} :\n" + "\n".join(found))
+            break
     log = server_log()
     with open(f"{OUT}/serveur.log", "w") as f:
         f.write(log)
